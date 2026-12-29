@@ -13,6 +13,7 @@ escribas:
   - "[[sara]]"
 registro:
 tipo_evento: Foro o congreso
+eje: "Antropología, diseño y tecnología"
 temas:
   - antropología
   - futuro
@@ -23,6 +24,9 @@ formato: Digital y libreta, 26 láminas
 permiso: Público
 imagen: "[[content/imagenes/murales/gbas/natalia-07-1200.webp]]"
 alt: "Retrato a línea de Juan Francisco Salazar con un micrófono en la mano; alrededor, notas en morado sobre futuros, espacio exterior y antropología."
+tapa: "#dfa7c2"
+tapa_funde: true
+tapa_foco: 50% 30%
 laminas:
   - natalia-01 | Ceremonia de apertura y The Future of Anthropology in Business
   - natalia-02 | Lessons Learned Through the Pandemic
@@ -56,4 +60,4 @@ aliases:
 
 ¿Qué puede aportar la antropología a la manera en que trabajamos, compramos e imaginamos el futuro? Esa pregunta reunió a investigadores, diseñadores y empresas en la Ciudad de México.
 
-Cuatro escribas se repartieron las salas. Algunas sesiones aparecen dos veces, contadas por manos distintas: *The Future Is Now*, por ejemplo, es un retrato con globos de voz para Andrea y un sistema de esquemas verdes para Natalia. Comparar las láminas es ver cómo **escuchar también es interpretar**.
+Cuatro escribas se repartieron las salas. Algunas sesiones aparecen dos veces, contadas por manos distintas: _The Future Is Now_, por ejemplo, es un retrato con globos de voz para Andrea y un sistema de esquemas verdes para Natalia. Comparar las láminas es ver cómo **escuchar también es interpretar**.

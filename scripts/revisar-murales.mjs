@@ -32,16 +32,18 @@ for (const nota of notas) {
   if (!/^murales[/\\]/.test(nota) || /index\.md$/.test(nota)) continue
   if (ficha.permiso !== "Público")
     mal(`permiso es «${ficha.permiso ?? "vacío"}»; mientras no sea «Público» va en private/`)
-  for (const campo of ["clave", "title", "description", "fecha", "escribas", "imagen", "laminas"])
+  for (const campo of ["clave", "title", "description", "escribas", "eje", "imagen", "laminas"])
     if (vacio(ficha[campo])) mal(`falta «${campo}»`)
   if (vacio(ficha.alt)) mal("falta «alt», la descripción para quien no ve la imagen")
-  for (const campo of ["lugar", "registro", "tipo_evento"])
+  for (const campo of ["fecha", "lugar", "registro", "tipo_evento"])
     if (vacio(ficha[campo])) avisos.push(`${nota}: «${campo}» está vacío`)
 
-  const imagenes = join(raiz, "imagenes", nota.replace(/\.md$/, ""))
+  const suya = nota.replace(/^murales[/\\]|\.md$/g, "")
   for (const l of ficha.laminas ?? []) {
-    const id = String(l).split("|")[0].trim()
-    if (!existsSync(`${imagenes}/${id}-480.webp`)) mal(`no encuentro la imagen de la lámina ${id}`)
+    // "magy-01", o "8m-2024/magy-01" si vive en otro mural
+    const [id, de = suya] = String(l).split("|")[0].trim().split("/").reverse()
+    if (!existsSync(join(raiz, "imagenes/murales", de, `${id}-480.webp`)))
+      mal(`no encuentro la imagen de la lámina ${id}`)
   }
 }
 

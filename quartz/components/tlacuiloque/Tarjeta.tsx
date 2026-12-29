@@ -1,3 +1,4 @@
+import { Eje } from "./Cuaderno"
 import { FullSlug } from "../../util/path"
 import { Escriba, Lamina, Mural, Recorte, grande, ir, mediana, src, srcset } from "./murales"
 
@@ -23,7 +24,7 @@ export function Tarjeta({
   clase?: string
   medida?: string
   pronto?: boolean
-  /** muestra el tipo de evento sobre la imagen */
+  /** muestra el tema sobre la imagen */
   tipo?: boolean
   /** solo título y año */
   breve?: boolean
@@ -43,13 +44,13 @@ export function Tarjeta({
             loading={pronto ? "eager" : "lazy"}
             decoding="async"
           />
-          {tipo && m.tipoEvento && <span class="tarjeta-tipo">{m.tipoEvento}</span>}
+          {tipo && <Eje de={m.eje} />}
         </span>
       )}
       <span class="tarjeta-texto">
         <strong>{m.titulo}</strong>
         <small>
-          {[m.anio, !breve && unir(nombres(m, es))].filter(Boolean).join(" · ")}
+          {[m.sinAnio ? "" : m.anio, !breve && unir(nombres(m, es))].filter(Boolean).join(" · ")}
           {!breve && m.laminas.length > 1 && ` · ${m.laminas.length} láminas`}
         </small>
       </span>

@@ -30,6 +30,8 @@ const murales = fs
   .readdirSync(ORIGEN, { withFileTypes: true })
   .filter((d) => d.isDirectory() && (solo.length === 0 || solo.includes(d.name)))
   .map((d) => d.name)
+  // Solo lo que ya tiene su ficha: así nada de private/ llega a content/ por accidente.
+  .filter((d) => ["murales", "cuadernos"].some((c) => fs.existsSync(`content/${c}/${d}.md`)))
 
 let hechas = 0
 for (const mural of murales) {
@@ -74,6 +76,7 @@ for (const mural of murales) {
   indice[mural] = entradas
   console.log(`${mural}: ${Object.keys(entradas).length} láminas`)
 }
+for (const k of Object.keys(indice)) if (!fs.existsSync(path.join(DESTINO, k))) delete indice[k]
 const orden = Object.fromEntries(Object.entries(indice).sort(([a], [b]) => a.localeCompare(b)))
 fs.writeFileSync(INDICE, JSON.stringify(orden, null, 2) + "\n")
 console.log(`${hechas} archivos nuevos · índice en ${INDICE}`)

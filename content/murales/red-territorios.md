@@ -12,6 +12,7 @@ escribas:
   - "[[sara]]"
 registro:
 tipo_evento: Foro o congreso
+eje: "Territorio y memoria"
 temas:
   - territorio
   - medio ambiente
@@ -23,6 +24,8 @@ formato: Digital y libreta, 27 láminas
 permiso: Público
 imagen: "[[content/imagenes/murales/red-territorios/andrea-01-1200.webp]]"
 alt: "Libreta abierta sobre una cuadrícula azul: retratos a tinta, flechas y globos de voz explican qué es la Red y qué hace la noción de transición con la noción de territorio."
+tapa: "#2769c0"
+tapa_foco: 30% 40%
 laminas:
   - andrea-01 | La Red y la conferencia de Jérôme Monnet
   - andrea-02 | Concepción performativa del territorio
@@ -55,6 +58,6 @@ aliases:
   - proyecto/red-investigacion-sobre-territorios-en-transicion-sociecologica/index
 ---
 
-El 4 de diciembre de 2023, investigadores de las cinco unidades de la UAM se encontraron por primera vez para reconocerse como red. Abrió el geógrafo Jérôme Monnet con una pregunta: ¿qué hace la noción de *transición* con la noción de *territorio*?
+El 4 de diciembre de 2023, investigadores de las cinco unidades de la UAM se encontraron por primera vez para reconocerse como red. Abrió el geógrafo Jérôme Monnet con una pregunta: ¿qué hace la noción de _transición_ con la noción de _territorio_?
 
 Tres escribas siguieron la jornada completa, de la inauguración a la mesa de cierre. Sara ordenó cada mesa en columnas, Nora fue uniendo rostros e ideas con tinta azul y Andrea llenó una libreta de voces. Juntas, las tres series son **el acta dibujada** de cómo empieza una red.

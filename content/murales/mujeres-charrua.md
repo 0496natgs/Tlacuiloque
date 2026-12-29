@@ -11,6 +11,7 @@ escribas:
   - "[[magy]]"
 registro:
 tipo_evento: Foro o congreso
+eje: "Territorio y memoria"
 temas:
   - territorio
   - género
@@ -22,6 +23,8 @@ formato: Digital, 1 lámina
 permiso: Público
 imagen: "[[content/imagenes/murales/mujeres-charrua/magy-01-1200.webp]]"
 alt: "Nota visual con tres partes numeradas: el retrato de una mujer charrúa con trenzas y vincha roja, un mapa de Uruguay por departamentos y un grupo de personas que sostiene un cartel por el reconocimiento del genocidio."
+tapa: "#c9b48a"
+tapa_funde: true
 laminas:
   - magy-01 | Mujeres charrúas defienden sus territorios-cuerpos
 lectura:

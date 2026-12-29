@@ -47,6 +47,17 @@ export interface Mural {
   lectura: Recorte[]
   /** solo en cuadernos: qué página va en la tapa, si no es la primera */
   fotoTapa?: string
+  /** el gran tema: uno por mural; va como etiqueta de color */
+  eje?: string
+  /** color de la tapa, tomado del dibujo o de un logo que aparece en él */
+  tapa?: string
+  /** el dibujo se imprime sobre el color, en vez de ir encima */
+  tapaFunde: boolean
+  /** qué parte del dibujo se ve en la tapa: "50% 30%" */
+  tapaFoco?: string
+  forma: "cuaderno" | "galeria"
+  /** reúne láminas de varias fechas: no lleva año en la tapa */
+  sinAnio: boolean
   /** solo en cuadernos: dónde se publicó antes */
   origen?: string
 }
@@ -103,6 +114,9 @@ export function fechaLarga(m: Mural): string {
   return `${m.fecha.getUTCDate()} de ${MESES.split(" ")[m.fecha.getUTCMonth()]} de ${m.fecha.getUTCFullYear()}`
 }
 
+/** A partir de cuántas láminas vale la pena pasar hojas. */
+const HOJEABLE = 8
+
 export function leerMural(f: QuartzPluginData): Mural {
   const fm = (f.frontmatter ?? {}) as Record<string, unknown>
   const carpeta = f.slug!.split("/").pop()!
@@ -112,8 +126,10 @@ export function leerMural(f: QuartzPluginData): Mural {
   const anotadas = lista(fm.laminas)
   const laminas = (anotadas.length ? anotadas : Object.keys(INDICE[carpeta] ?? {}))
     .map((l) => {
-      const [id, ...t] = l.split("|").map((s) => s.trim())
-      return lamina(carpeta, id, t.join("|") || undefined)
+      // "magy-01", o "8m-2024/magy-01" si la lámina vive en otro mural.
+      const [ruta, ...t] = l.split("|").map((s) => s.trim())
+      const [id, de = carpeta] = ruta.split("/").reverse()
+      return lamina(de, id, t.join("|") || undefined)
     })
     .filter((l): l is Lamina => !!l)
   const titulo = texto(fm.title) ?? carpeta
@@ -135,17 +151,33 @@ export function leerMural(f: QuartzPluginData): Mural {
     temas: lista(fm.temas),
     apuntes: lista(fm.apuntes),
     formato: texto(fm.formato),
-    portada: (ruta && laminas.find((l) => l.id === ruta[2])) || laminas[0],
+    portada: (ruta && laminas.find((l) => l.mural === ruta[1] && l.id === ruta[2])) || laminas[0],
     alt: texto(fm.alt) ?? titulo,
     laminas,
     lectura: lista(fm.lectura)
       .map((l) => recorte(l, carpeta))
       .filter((r): r is Recorte => !!r),
     fotoTapa: texto(fm.foto_tapa),
+    eje: texto(fm.eje),
+    tapa: texto(fm.tapa),
+    tapaFunde: fm.tapa_funde === true,
+    tapaFoco: texto(fm.tapa_foco),
+    sinAnio: /varias/i.test(texto(fm.fecha_texto) ?? ""),
+    // No todo es un cuaderno: se hojea lo que tiene muchas páginas; lo demás es una galería.
+    forma:
+      fm.forma === "cuaderno" || fm.forma === "galeria"
+        ? fm.forma
+        : laminas.length >= HOJEABLE && !f.slug!.startsWith("cuadernos/")
+          ? "cuaderno"
+          : "galeria",
     origen: texto(fm.origen),
   }
 }
 export const clavePagina = (l: Lamina) => `${l.mural}/${l.id}`
+/** Una lámina puede estar en dos murales (el suyo y uno por tema): aquí cuenta una sola vez. */
+export const sinRepetir = (ls: Lamina[]) => [
+  ...new Map(ls.map((l) => [clavePagina(l), l])).values(),
+]
 
 const enCarpeta = (f: QuartzPluginData, carpeta: string) =>
   !!f.slug?.startsWith(`${carpeta}/`) && !f.slug.endsWith("/index")

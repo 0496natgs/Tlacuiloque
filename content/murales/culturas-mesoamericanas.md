@@ -11,6 +11,7 @@ escribas:
   - "[[alba]]"
 registro:
 tipo_evento: Clase
+eje: "Arte y cultura"
 temas:
   - memoria
   - historia
@@ -18,8 +19,11 @@ apuntes:
   - Difusión cultural
 formato: Tinta sobre papel, 17 láminas
 permiso: Público
-imagen: "[[content/imagenes/murales/culturas-mesoamericanas/alba-11-1200.webp]]"
-alt: "Doble página de libreta en tinta negra: una vasija con rostro, tres discos con glifos, cintas de grecas y apuntes a mano sobre la cultura de Aztatlán."
+imagen: "[[content/imagenes/murales/culturas-mesoamericanas/alba-14-1200.webp]]"
+alt: "Doble página de libreta en tinta negra: dos figuras sentadas sobre sus asientos, un pie, un escudo tejido y notas a mano sobre los mexicas."
+tapa: "#dba184"
+tapa_funde: true
+tapa_foco: 100% 0%
 laminas:
   - "alba-01 | Arte maya: Chichén Itzá y sus nombres"
   - "alba-02 | Arte maya: arquitectura y glifos"

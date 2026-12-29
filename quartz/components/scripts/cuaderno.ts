@@ -11,7 +11,33 @@ type Cara = { nodo: () => HTMLElement; hoja?: HTMLElement; dura?: boolean }
 const TIRAS = 10
 const suave = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
+/** Una galería solo filtra por escriba; cada lámina se abre en el visor. */
+function galeria(raiz: HTMLElement) {
+  const botones = [...raiz.querySelectorAll<HTMLButtonElement>("[data-capitulo]")]
+  const hojas = [...raiz.querySelectorAll<HTMLElement>(".hojas > li")]
+  const ver = (c: string) => {
+    hojas.forEach((h) => (h.hidden = !!c && h.dataset.escriba !== c))
+    botones.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.capitulo === c)))
+    const u = new URL(location.href)
+    if (c) u.searchParams.set("capitulo", c)
+    else u.searchParams.delete("capitulo")
+    history.replaceState(history.state, "", u)
+  }
+  botones.forEach((b) => b.addEventListener("click", () => ver(b.dataset.capitulo!)))
+  const pedido = new URLSearchParams(location.search).get("capitulo")
+  if (botones.some((b) => b.dataset.capitulo === pedido)) ver(pedido!)
+  document.querySelectorAll<HTMLElement>("[data-abre]").forEach((b) =>
+    b.addEventListener("click", () =>
+      hojas
+        .find((h) => h.dataset.pagina === b.dataset.abre)
+        ?.querySelector<HTMLElement>("[data-visor]")
+        ?.click(),
+    ),
+  )
+}
+
 export function cuaderno(raiz: HTMLElement) {
+  if (raiz.classList.contains("galeria")) return galeria(raiz)
   const $ = <T extends HTMLElement>(s: string) => raiz.querySelector(s) as T
   const mesa = $(".mesa")
   const libro = $(".libro")
@@ -44,18 +70,23 @@ export function cuaderno(raiz: HTMLElement) {
     const i = caras.findIndex((c) => c.hoja === h)
     return doble ? Math.ceil(i / 2) : i
   }
+  const razonDe = (h: HTMLElement) => {
+    const d = h.querySelector<HTMLElement>("[data-w]")!.dataset
+    return Number(d.w) / Number(d.h)
+  }
   const numero = (h?: HTMLElement) => (h ? hojas.indexOf(h) + 1 : 0)
 
   // ── Armar: qué páginas entran, y si se abre de una o de dos ──────────────────────────────────
-  const pagina = (h: HTMLElement): Cara => ({
+  /** `mitad`: una lámina apaisada en un cuaderno vertical ocupa las dos páginas, mitad y mitad. */
+  const pagina = (h: HTMLElement, mitad?: 0 | 1): Cara => ({
     hoja: h,
     nodo: () => {
       const img = h.querySelector("img")!
       const n = document.createElement("span")
-      n.className = "papel"
+      n.className = mitad === undefined ? "papel" : `papel mitad mitad-${mitad}`
       const copia = new Image()
       copia.srcset = img.srcset
-      copia.sizes = `${Math.round(ancho || 600)}px`
+      copia.sizes = `${Math.round((ancho || 600) * (mitad === undefined ? 1 : 2))}px`
       copia.src = img.src
       copia.alt = ""
       copia.draggable = false
@@ -66,23 +97,28 @@ export function cuaderno(raiz: HTMLElement) {
   function armar(quedarse?: HTMLElement) {
     hojas = todas.filter((h) => !capitulo || h.dataset.escriba === capitulo)
     todas.forEach((h) => (h.hidden = !hojas.includes(h)))
-    const rs = hojas
-      .map((h) => h.querySelector<HTMLElement>("[data-w]")!.dataset)
-      .map((d) => Number(d.w) / Number(d.h))
-      .sort((a, b) => a - b)
-    r = rs[Math.floor(rs.length / 2)]
-    doble = r < 1.05 && raiz.clientWidth >= 820
+    const medio = (rs: number[]) => rs.sort((a, b) => a - b)[Math.floor(rs.length / 2)]
+    const verticales = hojas.map(razonDe).filter((x) => x < 1.05)
+    doble = verticales.length >= hojas.length / 5 && raiz.clientWidth >= 820
+    r = medio(doble ? verticales : hojas.map(razonDe))
     const tapa: Cara = { nodo: deMolde("tapa"), dura: true }
     const contra: Cara = { nodo: deMolde("contra"), dura: true }
     const guarda: Cara = { nodo: deMolde("guarda"), dura: true }
     const blanca: Cara = {
       nodo: () => Object.assign(document.createElement("span"), { className: "papel" }),
     }
-    const ps = hojas.map(pagina)
-    // En doble la cuenta debe ser par, para que la contratapa cierre del lado izquierdo.
-    caras = doble
-      ? [tapa, guarda, ...ps, ...(ps.length % 2 === 0 ? [blanca] : []), contra]
-      : [tapa, ...ps, contra]
+    if (doble) {
+      caras = [tapa, guarda]
+      hojas.forEach((h, i) => {
+        if (razonDe(h) < 1.05) return void caras.push(pagina(h))
+        // Las dos mitades van juntas: si toca página derecha, antes va una portadilla o una en blanco.
+        if (caras.length % 2 === 0) caras.push(i ? blanca : { nodo: deMolde("portadilla") })
+        caras.push(pagina(h, 0), pagina(h, 1))
+      })
+      // La cuenta debe ser par, para que la contratapa cierre del lado izquierdo.
+      if (caras.length % 2 === 0) caras.push(blanca)
+      caras.push(contra)
+    } else caras = [tapa, ...hojas.map((h) => pagina(h)), contra]
     raiz.dataset.modo = doble ? "doble" : "sencillo"
     raiz.style.setProperty("--r", r.toFixed(4))
     s = quedarse && hojas.includes(quedarse) ? lugarDe(quedarse) : 0
@@ -125,15 +161,15 @@ export function cuaderno(raiz: HTMLElement) {
     )
   }
   function contar() {
-    const vs = visibles()
-      .map((c) => c?.hoja)
-      .filter((h): h is HTMLElement => !!h)
+    const vs = [...new Set(visibles().map((c) => c?.hoja))].filter((h): h is HTMLElement => !!h)
     const n = vs.map(numero)
     const cuenta =
       s === 0
         ? "Portada"
         : n.length === 0
-          ? "Fin del cuaderno"
+          ? s === tope()
+            ? "Fin del cuaderno"
+            : "Portadilla"
           : `${n.length > 1 ? "Páginas" : "Página"} ${n.join("–")} de ${hojas.length}`
     const d = vs.map((h) => h.querySelector<HTMLElement>("[data-visor]")!.dataset)
     const titulos = [...new Set(d.map((x) => x.pie).filter(Boolean))].join(" · ")
@@ -337,7 +373,10 @@ export function cuaderno(raiz: HTMLElement) {
       capitulos.forEach((x) => x.setAttribute("aria-pressed", String(x === b)))
       vuelta = undefined
       cancelAnimationFrame(cuadro)
-      armar(primera())
+      // Al elegir a alguien se abre en su primera página, no en la portada. «Todas» no mueve de lugar.
+      const aqui = primera()
+      armar(aqui)
+      if (capitulo) asentar(lugarDe(hojas[0]))
     }),
   )
 
@@ -379,6 +418,17 @@ export function cuaderno(raiz: HTMLElement) {
     const h = hojas.find((x) => x.querySelector<HTMLElement>("[data-id]")?.dataset.id === vista)
     if (h && lugarDe(h) !== s) asentar(lugarDe(h))
   })
+  // Las láminas del tendedero, en el encabezado, abren el cuaderno en su página.
+  document.querySelectorAll<HTMLElement>("[data-abre]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const h = todas.find((x) => x.dataset.pagina === b.dataset.abre)
+      if (!h) return
+      if (h.hidden) capitulos.find((x) => !x.dataset.capitulo)?.click()
+      indice(false)
+      raiz.scrollIntoView()
+      ir(lugarDe(h))
+    }),
+  )
   const completa = boton("pantalla")
   completa.hidden = !document.fullscreenEnabled
   completa.addEventListener("click", () =>
@@ -397,7 +447,7 @@ export function cuaderno(raiz: HTMLElement) {
   capitulos.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.capitulo === capitulo)))
   raiz.classList.add("encuadernado")
   armar()
-  const pedida = hojas[Number(u.get("pagina")) - 1]
+  const pedida = hojas[Number(u.get("pagina")) - 1] ?? (capitulo ? hojas[0] : undefined)
   if (pedida) asentar(lugarDe(pedida))
   let previo = raiz.clientWidth
   new ResizeObserver(() => {

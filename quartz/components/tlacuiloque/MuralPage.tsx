@@ -17,17 +17,29 @@ import {
 import { FullSlug } from "../../util/path"
 import { Grupo } from "./Fichero"
 import { clave, pintar } from "./partes"
-import { Cuaderno, tomoDeMural } from "./Cuaderno"
+import { Cuaderno, Eje, Tendedero, tomoDeMural } from "./Cuaderno"
 import { Detalle, Tarjeta, paraVisor, unir } from "./Tarjeta"
 import { Icono } from "./Icono"
 
 /** Valores que llevan al archivo ya filtrado. */
-const Enlaces = ({ de, grupo, valores }: { de: FullSlug; grupo: Grupo; valores: string[] }) => (
+const Enlaces = ({
+  de,
+  grupo,
+  valores,
+}: {
+  de: FullSlug
+  grupo: Grupo | "q"
+  valores: string[]
+}) => (
   <>
     {valores.map((v, i) => (
       <>
         {i > 0 && ", "}
-        <a href={`${ir(de, "murales/index")}?${grupo}=${clave(v)}`}>{v}</a>
+        <a
+          href={`${ir(de, "murales/index")}?${grupo}=${grupo === "q" ? encodeURIComponent(v) : clave(v)}`}
+        >
+          {v}
+        </a>
       </>
     ))}
   </>
@@ -62,7 +74,8 @@ export function MuralPage(props: QuartzComponentProps) {
     ],
     ["Registro", m.registro],
     ["Tipo de evento", m.tipoEvento],
-    ["Temas", m.temas.length > 0 && <Enlaces de={slug} grupo="tema" valores={m.temas} />],
+    ["Tema", m.eje && <Enlaces de={slug} grupo="tema" valores={[m.eje]} />],
+    ["Palabras", m.temas.length > 0 && <Enlaces de={slug} grupo="q" valores={m.temas} />],
     ["Apuntes", m.apuntes.length > 0 && <Enlaces de={slug} grupo="apunte" valores={m.apuntes} />],
     ["Formato", m.formato],
     ["Clave", m.clave],
@@ -70,7 +83,7 @@ export function MuralPage(props: QuartzComponentProps) {
 
   const paradas: Parada[] = [
     m.laminas.length > 1
-      ? ["cuaderno", "El cuaderno", "claridad"]
+      ? ["cuaderno", m.forma === "cuaderno" ? "El cuaderno" : "Las láminas", "claridad"]
       : ["lamina", "La lámina", "claridad"],
     ["ficha", "La historia y la ficha", "memoria"],
     ...(m.lectura.length > 0 ? ([["de-cerca", "Para leerla de cerca", "lupa"]] as Parada[]) : []),
@@ -80,16 +93,20 @@ export function MuralPage(props: QuartzComponentProps) {
   return (
     <article class="mural">
       <header class="mural-cabeza">
-        <nav class="migas" aria-label="Ruta">
-          <a href={ir(slug, "murales/index")}>Archivo de murales</a>
-        </nav>
-        <h1>{m.titulo}</h1>
-        <p class="entrada">{m.idea}</p>
+        <div>
+          <nav class="migas" aria-label="Ruta">
+            <a href={ir(slug, "murales/index")}>Archivo de murales</a>
+          </nav>
+          <Eje de={m.eje} />
+          <h1>{m.titulo}</h1>
+          <p class="entrada">{m.idea}</p>
+        </div>
+        <Tendedero m={m} slug={slug} />
       </header>
 
       {m.laminas.length > 1 ? (
         <Cuaderno
-          t={tomoDeMural(m, "Tlacuiloque")}
+          t={tomoDeMural(m, unir(autores.map((e) => e.nombre.split(" ")[0])))}
           slug={slug}
           es={es}
           altDe={(l) => (l === m.portada ? m.alt : undefined)}

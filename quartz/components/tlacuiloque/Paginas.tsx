@@ -11,10 +11,11 @@ import {
   ir,
   leerMural,
   murales,
+  sinRepetir,
 } from "./murales"
 import { Cuaderno, TomoEnRepisa, haciaTomo, tomoDeMural } from "./Cuaderno"
 import { clave, partir, pintar, puntos, sinLista } from "./partes"
-import { Detalle, Tarjeta, TarjetaLamina, nombres } from "./Tarjeta"
+import { Detalle, Tarjeta, TarjetaLamina, nombres, unir } from "./Tarjeta"
 import { CORREO, INSTAGRAM } from "./Marco"
 import { Fichero, Pieza } from "./Fichero"
 import { Icono, iconoPara } from "./Icono"
@@ -39,11 +40,12 @@ const deMural = (m: Mural, es: Escriba[]) => ({
     categoria: unicos([m.tipoEvento]),
     escriba: nombres(m, es),
     mural: [m.titulo],
-    tema: m.temas,
+    tema: m.eje ? [m.eje] : m.temas,
     apunte: m.apuntes,
   },
   anios: unicos([m.anio]),
   texto: [m.titulo, m.idea, m.evento, m.lugar, m.convocante, m.participantes, m.tipoEvento].concat(
+    m.eje ?? [],
     m.temas,
     m.apuntes,
     nombres(m, es),
@@ -81,13 +83,13 @@ export function Escribas(p: QuartzComponentProps) {
   const fp = p.fileData.filePath!
   const piezas: Pieza[] = escribas(p.allFiles).map((e) => {
     const suyos = ms.filter((m) => m.escribas.includes(e.id))
-    const n = suyos.flatMap((m) => m.laminas).filter((l) => l.escriba === e.id).length
+    const n = sinRepetir(suyos.flatMap((m) => m.laminas)).filter((l) => l.escriba === e.id).length
     return {
       en: {
         apunte: e.apuntes,
         categoria: unicos(suyos.map((m) => m.tipoEvento)),
         mural: suyos.map((m) => m.titulo),
-        tema: unicos(suyos.flatMap((m) => m.temas)),
+        tema: unicos(suyos.map((m) => m.eje)),
       },
       anios: unicos(suyos.map((m) => m.anio)),
       texto: [e.nombre, e.firma, e.especialidad ?? "", e.especialidadTexto ?? "", ...e.apuntes],
@@ -151,7 +153,8 @@ export function EscribaPage(p: QuartzComponentProps) {
     .filter((m) => m.escribas.includes(id))
     .flatMap((m) =>
       m.laminas
-        .filter((l) => l.escriba === id)
+        // las que vienen de otro mural ya cuentan en el suyo
+        .filter((l) => l.escriba === id && m.slug.endsWith(`/${l.mural}`))
         .map((l) => {
           const d = deMural(m, es)
           return {
@@ -165,12 +168,13 @@ export function EscribaPage(p: QuartzComponentProps) {
   // En la repisa: los cuadernos propios y, de cada mural del colectivo, las páginas que dibujó.
   const propios = cuadernos(p.allFiles).filter((c) => c.escribas.includes(id))
   const tomo = (m: Mural, propio: boolean): Pieza => {
-    const t = tomoDeMural(m, propio ? (e?.nombre ?? "") : "Tlacuiloque", propio ? undefined : id)
+    const firma = unir(nombres(m, es).map((n) => n.split(" ")[0]))
+    const t = tomoDeMural(m, propio ? (e?.nombre ?? "") : firma, propio ? undefined : id)
     return {
       ...deMural(m, es),
       en: {
         autoria: [propio ? "Individual" : "Con el colectivo"],
-        tema: m.temas,
+        tema: m.eje ? [m.eje] : m.temas,
         categoria: m.tipoEvento ? [m.tipoEvento] : [],
       },
       nodo: <TomoEnRepisa t={t} desde={slug} href={haciaTomo(slug, m, propio ? undefined : id)} />,
@@ -179,7 +183,7 @@ export function EscribaPage(p: QuartzComponentProps) {
   const tomos = [
     ...propios.map((c) => ({ m: c, propio: true })),
     ...murales(p.allFiles)
-      .filter((m) => m.laminas.filter((l) => l.escriba === id).length > 1)
+      .filter((m) => m.laminas.length > 1 && m.laminas.some((l) => l.escriba === id))
       .map((m) => ({ m, propio: false })),
   ]
     .sort((a, b) => (b.m.fecha?.getTime() ?? 0) - (a.m.fecha?.getTime() ?? 0))
@@ -215,9 +219,9 @@ export function EscribaPage(p: QuartzComponentProps) {
       </header>
       {tomos.length > 0 && (
         <section class="repisa" id="cuadernos">
-          <h2>Cuadernos</h2>
+          <h2>{propios.length > 0 ? "Portafolio" : "Cuadernos y series"}</h2>
           {propios.length > 0 && (
-            <p>Los individuales son apuntes de {e?.nombre}, aparte del trabajo del colectivo.</p>
+            <p>Lo individual son apuntes de {e?.nombre}, aparte del trabajo del colectivo.</p>
           )}
           {tomos.length > 8 ? (
             <Fichero

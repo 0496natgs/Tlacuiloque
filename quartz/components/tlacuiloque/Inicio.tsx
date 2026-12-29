@@ -1,12 +1,13 @@
 import { Root } from "hast"
 import { QuartzComponentProps } from "../types"
-import { Escriba, Mural, enlace, escribas, ir, murales } from "./murales"
+import { Escriba, Mural, enlace, escribas, ir, murales, sinRepetir } from "./murales"
 import { Parte, partir, pintar, puntos, sinLista, esEtiqueta } from "./partes"
 import { EscribaMinimo } from "./EscribaMinimo"
 import { Icono, iconoPara } from "./Icono"
 import { Corro, Signo } from "./Corro"
 import { Parada, Riel } from "./Riel"
-import { Detalle, Tarjeta } from "./Tarjeta"
+import { TomoEnRepisa, tomoDeMural } from "./Cuaderno"
+import { Detalle, nombres, unir } from "./Tarjeta"
 import { Flecha } from "./Marco"
 import { FullSlug } from "../../util/path"
 
@@ -129,7 +130,7 @@ const Pasos = ({ x, p }: { x: Parte; p: Pintar }) => (
   </section>
 )
 
-/** Una muestra pequeña: solo para saber que hay más en el archivo. */
+/** La repisa: unos cuantos cuadernos del archivo, que se entreabren al pasar el cursor. */
 const Destacados = (o: {
   x: Parte
   p: Pintar
@@ -138,7 +139,7 @@ const Destacados = (o: {
   total: Mural[]
   slug: FullSlug
 }) => {
-  const laminas = o.total.reduce((n, m) => n + m.laminas.length, 0)
+  const laminas = sinRepetir(o.total.flatMap((m) => m.laminas)).length
   return (
     <section class="muestra" id={o.x.id}>
       <div>
@@ -150,14 +151,12 @@ const Destacados = (o: {
           </a>
         </div>
         <ul>
-          {o.ms.slice(0, 4).map((m) => (
+          {o.ms.slice(0, 5).map((m) => (
             <li>
-              <Tarjeta
-                breve
-                m={m}
-                es={o.es}
+              <TomoEnRepisa
+                t={tomoDeMural(m, unir(nombres(m, o.es).map((n) => n.split(" ")[0])))}
                 desde={o.slug}
-                medida="(max-width: 700px) 45vw, 220px"
+                href={ir(o.slug, m.slug)}
               />
             </li>
           ))}
