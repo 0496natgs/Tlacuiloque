@@ -68,7 +68,8 @@ export const Pie = (props: QuartzComponentProps) => {
         </li>
       </ul>
       <p class="pie-nota">
-        ¿Quieres usar una de nuestras láminas? Escríbenos antes de compartirla.
+        © Tlacuiloque y sus escribas. Todos los derechos reservados. ¿Quieres usar una de nuestras
+        láminas? Escríbenos antes de compartirla.
       </p>
     </footer>
   )

@@ -1,0 +1,28 @@
+# Una vez al mes, GitHub propone actualizar los paquetes y las herramientas de publicación.
+# Cada propuesta se construye y se revisa sola; nada se publica hasta que alguien la acepte.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7 # espera una semana: las versiones maliciosas suelen descubrirse antes
+    open-pull-requests-limit: 3
+    ignore:
+      # Preact 11 rompe Quartz: desaparece el texto de las páginas. Quitar cuando Quartz lo admita.
+      - dependency-name: preact
+        update-types: ["version-update:semver-major"]
+    groups:
+      paquetes:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      herramientas:
+        patterns: ["*"]

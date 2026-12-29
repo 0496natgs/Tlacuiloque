@@ -15,7 +15,7 @@ configuration:
     - templates
     - .obsidian
   theme:
-    fontOrigin: googleFonts
+    fontOrigin: local # las letras se sirven desde quartz/static/fonts, no desde Google
     cdnCaching: true
     typography:
       header:

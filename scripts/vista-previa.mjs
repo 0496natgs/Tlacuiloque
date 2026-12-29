@@ -1,5 +1,5 @@
 // Sirve public/ como lo hará GitHub Pages: bajo la ruta de baseUrl y sin «.html» en las direcciones.
-//   npx quartz build && node scripts/vista-previa.mjs   → http://localhost:8090/
+//   npm run construir && node scripts/vista-previa.mjs   → http://localhost:8090/
 import fs from "node:fs"
 import http from "node:http"
 import path from "node:path"
@@ -18,6 +18,7 @@ const TIPOS = {
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
   ".xml": "application/xml",
+  ".woff2": "font/woff2",
 }
 const puerto = Number(process.env.PORT ?? 8090)
 http
@@ -50,4 +51,5 @@ http
       .on("error", () => res.destroy())
       .pipe(res)
   })
-  .listen(puerto, () => console.log(`http://localhost:${puerto}${inicio}`))
+  // Solo en esta computadora: nadie más en la misma red puede verla.
+  .listen(puerto, "127.0.0.1", () => console.log(`http://localhost:${puerto}${inicio}`))

@@ -4,7 +4,7 @@
   "private": true,
   "version": "5.0.0",
   "type": "module",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE.md",
   "scripts": {
     "quartz": "./quartz/bootstrap-cli.mjs",
     "check": "tsc --noEmit && npx prettier . --check",
@@ -15,7 +15,8 @@
     "dev": "npx quartz build --serve",
     "imagenes": "node scripts/imagenes.mjs",
     "logo": "node scripts/logo.mjs",
-    "revisar": "node scripts/revisar-murales.mjs"
+    "revisar": "node scripts/revisar-murales.mjs",
+    "construir": "node quartz/bootstrap-cli.mjs build && node scripts/seguridad.mjs"
   },
   "engines": {
     "npm": ">=10.9.2",
@@ -86,7 +87,7 @@
     "isomorphic-git": "^1.42.3",
     "lightningcss": "^1.31.1",
     "micromorph": "^0.4.5",
-    "minimatch": "^10.1.1",
+    "minimatch": "^11.0.31",
     "preact": "^10.28.2",
     "preact-render-to-string": "^6.6.5",
     "pretty-bytes": "^7.2.0",

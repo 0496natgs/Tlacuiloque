@@ -4,25 +4,29 @@ on:
   push:
     branches:
       - main
+  pull_request: # solo construye y revisa; no publica
   workflow_dispatch: # botón «Run workflow» en la pestaña Actions
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+# Nadie recibe permisos de más: cada paso pide abajo solo lo que necesita.
+permissions: {}
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
+# Las herramientas van fijas por su huella, no por su nombre: si alguien altera una versión, aquí no
+# entra. Dependabot propone las nuevas cada mes.
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # toda la historia, para las fechas de modificación
-      - uses: actions/setup-node@v7
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -32,19 +36,24 @@ jobs:
         run: npm run revisar
       - name: Revisar el código
         run: npx tsc --noEmit
-      - name: Construir el sitio
-        run: npx quartz build
-      - uses: actions/upload-pages-artifact@v5
+      - name: Construir y proteger el sitio
+        run: npm run construir
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main'
         with:
           path: public
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Publicar en GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

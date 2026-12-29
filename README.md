@@ -16,7 +16,7 @@ Obsidian, se construye con [Quartz](https://quartz.jzhao.xyz) y GitHub Actions l
 
 ```
 npm ci
-npx quartz build
+npm run construir
 node scripts/vista-previa.mjs
 ```
 
@@ -36,6 +36,8 @@ el sitio se vuelve una vista previa y pide a los buscadores que no lo muestren.
 
 ## Derechos
 
-El código es de Quartz y se distribuye con licencia MIT (`LICENSE.txt`). **Los murales, las
-ilustraciones, los textos y el logotipo son de Tlacuiloque y de sus escribas, y no entran en esa
-licencia.** Para usarlos, escribe a escribas@tlacuiloque.com.
+Los murales, las ilustraciones, los textos, el logotipo y el diseño del sitio son de Tlacuiloque y de
+sus escribas: **todos los derechos reservados**. Para usarlos, escribe a escribas@tlacuiloque.com.
+
+Quartz, el programa que construye el sitio, es de sus autores y tiene licencia MIT. El detalle está
+en [`LICENSE.md`](LICENSE.md).
