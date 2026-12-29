@@ -1,6 +1,18 @@
 import { Root } from "hast"
 import { QuartzComponentProps } from "../types"
-import { Escriba, Mural, enlace, enlazador, escribas, ir, murales } from "./murales"
+import {
+  Escriba,
+  Mural,
+  cuadernos,
+  enlace,
+  enlazador,
+  escribas,
+  fechaLarga,
+  ir,
+  leerMural,
+  murales,
+} from "./murales"
+import { Cuaderno, TomoEnRepisa, haciaTomo, tomoDeMural } from "./Cuaderno"
 import { clave, partir, pintar, puntos, sinLista } from "./partes"
 import { Detalle, Tarjeta, TarjetaLamina, nombres } from "./Tarjeta"
 import { CORREO, INSTAGRAM } from "./Marco"
@@ -150,6 +162,28 @@ export function EscribaPage(p: QuartzComponentProps) {
           }
         }),
     )
+  // En la repisa: los cuadernos propios y, de cada mural del colectivo, las páginas que dibujó.
+  const propios = cuadernos(p.allFiles).filter((c) => c.escribas.includes(id))
+  const tomo = (m: Mural, propio: boolean): Pieza => {
+    const t = tomoDeMural(m, propio ? (e?.nombre ?? "") : "Tlacuiloque", propio ? undefined : id)
+    return {
+      ...deMural(m, es),
+      en: {
+        autoria: [propio ? "Individual" : "Con el colectivo"],
+        tema: m.temas,
+        categoria: m.tipoEvento ? [m.tipoEvento] : [],
+      },
+      nodo: <TomoEnRepisa t={t} desde={slug} href={haciaTomo(slug, m, propio ? undefined : id)} />,
+    }
+  }
+  const tomos = [
+    ...propios.map((c) => ({ m: c, propio: true })),
+    ...murales(p.allFiles)
+      .filter((m) => m.laminas.filter((l) => l.escriba === id).length > 1)
+      .map((m) => ({ m, propio: false })),
+  ]
+    .sort((a, b) => (b.m.fecha?.getTime() ?? 0) - (a.m.fecha?.getTime() ?? 0))
+    .map(({ m, propio }) => tomo(m, propio))
   const parrafos = cuerpo(p)
   return (
     <>
@@ -179,6 +213,33 @@ export function EscribaPage(p: QuartzComponentProps) {
         </div>
         {e?.recorte && <Detalle r={e.recorte} desde={slug} ancho={2400} />}
       </header>
+      {tomos.length > 0 && (
+        <section class="repisa" id="cuadernos">
+          <h2>Cuadernos</h2>
+          {propios.length > 0 && (
+            <p>Los individuales son apuntes de {e?.nombre}, aparte del trabajo del colectivo.</p>
+          )}
+          {tomos.length > 8 ? (
+            <Fichero
+              piezas={tomos}
+              grupos={["autoria", "tema", "categoria"]}
+              unidad={["cuaderno", "cuadernos"]}
+              clase="piezas-tomos"
+              buscar="Busca un cuaderno…"
+              prefijo="c-"
+            />
+          ) : (
+            <ul class="tomos">
+              {tomos.map((t) => (
+                <li>{t.nodo}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      <h2 class="titulo-fichero" id="laminas">
+        Todas las láminas
+      </h2>
       <Fichero
         piezas={piezas}
         grupos={["mural", "categoria", "tema", "apunte"]}
@@ -187,6 +248,62 @@ export function EscribaPage(p: QuartzComponentProps) {
         buscar="Busca una lámina…"
       />
     </>
+  )
+}
+
+/** Un cuaderno individual: apuntes de una persona, aparte de los murales del colectivo. */
+export function CuadernoPage(p: QuartzComponentProps) {
+  const slug = p.fileData.slug!
+  const c = leerMural(p.fileData)
+  const es = escribas(p.allFiles)
+  const e = es.find((x) => x.id === c.escribas[0])
+  const otros = cuadernos(p.allFiles).filter(
+    (o) => o.slug !== slug && o.escribas[0] === c.escribas[0],
+  )
+  const i = otros.findIndex((o) => (o.fecha?.getTime() ?? 0) <= (c.fecha?.getTime() ?? 0))
+  const desde = Math.max(0, Math.min(otros.length - 4, (i < 0 ? otros.length : i) - 2))
+  return (
+    <article class="mural">
+      <header class="mural-cabeza">
+        <nav class="migas" aria-label="Ruta">
+          <a href={ir(slug, "escribas/index")}>Escribas</a>
+          {e && <a href={ir(slug, e.slug)}>{e.nombre}</a>}
+        </nav>
+        <h1>{c.titulo}</h1>
+        <p class="entrada">
+          {[fechaLarga(c), c.lugar].filter(Boolean).join(" · ")}. Apuntes individuales de{" "}
+          {e?.nombre}.
+        </p>
+      </header>
+      <Cuaderno
+        t={tomoDeMural(c, e?.nombre ?? "")}
+        slug={slug}
+        es={es}
+        colofon={[
+          ["Evento", c.evento ?? c.titulo],
+          ["Fecha", fechaLarga(c)],
+          ["Lugar", c.lugar],
+          ["Dibujó", e?.nombre],
+        ]}
+      />
+      {cuerpo(p)}
+      {otros.length > 0 && (
+        <section class="repisa" id="mas-cuadernos">
+          <h2>Más cuadernos de {e?.nombre}</h2>
+          <ul class="tomos">
+            {otros.slice(desde, desde + 4).map((o) => (
+              <li>
+                <TomoEnRepisa
+                  t={tomoDeMural(o, e?.nombre ?? "")}
+                  desde={slug}
+                  href={ir(slug, o.slug)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </article>
   )
 }
 

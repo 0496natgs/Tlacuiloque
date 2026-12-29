@@ -45,6 +45,10 @@ export interface Mural {
   alt: string
   laminas: Lamina[]
   lectura: Recorte[]
+  /** solo en cuadernos: qué página va en la tapa, si no es la primera */
+  fotoTapa?: string
+  /** solo en cuadernos: dónde se publicó antes */
+  origen?: string
 }
 export interface Escriba {
   slug: FullSlug
@@ -104,7 +108,9 @@ export function leerMural(f: QuartzPluginData): Mural {
   const carpeta = f.slug!.split("/").pop()!
   const ruta = String(fm.imagen ?? "").match(/murales\/([^/]+)\/([a-z]+-\d{2})-/)
   const fecha = fm.fecha ? new Date(String(fm.fecha)) : undefined
-  const laminas = lista(fm.laminas)
+  // Un cuaderno puede no listar sus páginas: entonces van todas las de su carpeta, en orden.
+  const anotadas = lista(fm.laminas)
+  const laminas = (anotadas.length ? anotadas : Object.keys(INDICE[carpeta] ?? {}))
     .map((l) => {
       const [id, ...t] = l.split("|").map((s) => s.trim())
       return lamina(carpeta, id, t.join("|") || undefined)
@@ -135,8 +141,11 @@ export function leerMural(f: QuartzPluginData): Mural {
     lectura: lista(fm.lectura)
       .map((l) => recorte(l, carpeta))
       .filter((r): r is Recorte => !!r),
+    fotoTapa: texto(fm.foto_tapa),
+    origen: texto(fm.origen),
   }
 }
+export const clavePagina = (l: Lamina) => `${l.mural}/${l.id}`
 
 const enCarpeta = (f: QuartzPluginData, carpeta: string) =>
   !!f.slug?.startsWith(`${carpeta}/`) && !f.slug.endsWith("/index")
@@ -146,6 +155,14 @@ export const murales = (todos: QuartzPluginData[]): Mural[] =>
   todos
     .filter((f) => enCarpeta(f, "murales") && f.frontmatter?.permiso === "Público")
     .map(leerMural)
+    .sort((a, b) => (b.fecha?.getTime() ?? 0) - (a.fecha?.getTime() ?? 0))
+
+/** Cuadernos individuales: apuntes de una sola persona, aparte del trabajo del colectivo. */
+export const cuadernos = (todos: QuartzPluginData[]): Mural[] =>
+  todos
+    .filter((f) => enCarpeta(f, "cuadernos"))
+    .map(leerMural)
+    .filter((c) => c.laminas.length > 0)
     .sort((a, b) => (b.fecha?.getTime() ?? 0) - (a.fecha?.getTime() ?? 0))
 
 export const escribas = (todos: QuartzPluginData[]): Escriba[] =>

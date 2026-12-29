@@ -27,6 +27,8 @@ for (const nota of notas) {
   if ("pendiente" in ficha) mal("lleva «pendiente»; esas notas van en private/Pendientes.md")
   if (/%%[\s\S]*?%%|<!--/.test(texto)) mal("lleva comentarios ocultos, que en GitHub sí se leen")
 
+  if (/^cuadernos[/\\]/.test(nota) && !/index\.md$/.test(nota) && ficha.permiso !== "Público")
+    mal(`permiso es «${ficha.permiso ?? "vacío"}»; falta el sí de quien lo dibujó`)
   if (!/^murales[/\\]/.test(nota) || /index\.md$/.test(nota)) continue
   if (ficha.permiso !== "Público")
     mal(`permiso es «${ficha.permiso ?? "vacío"}»; mientras no sea «Público» va en private/`)

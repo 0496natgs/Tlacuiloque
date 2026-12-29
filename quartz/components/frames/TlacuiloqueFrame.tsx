@@ -7,6 +7,7 @@ import { MuralPage } from "../tlacuiloque/MuralPage"
 import {
   Archivo,
   Contacto,
+  CuadernoPage,
   EscribaPage,
   Escribas,
   NoEsta,
@@ -25,6 +26,7 @@ function vista(slug: string) {
   if (slug === "talleres/index") return Talleres
   if (slug.startsWith("murales/")) return MuralPage
   if (slug.startsWith("escribas/")) return EscribaPage
+  if (/^cuadernos\/(?!index$)/.test(slug)) return CuadernoPage
   return Prosa
 }
 
@@ -42,7 +44,7 @@ export const TlacuiloqueFrame: PageFrame = {
         </main>
         <Pie {...componentData} />
         <Subir />
-        {/^(murales|escribas)\/(?!index$)/.test(slug) && <Visor />}
+        {/^(murales|escribas|cuadernos)\/(?!index$)/.test(slug) && <Visor />}
         <script
           type="module"
           dangerouslySetInnerHTML={{ __html: (guion as { default?: string }).default ?? "" }}

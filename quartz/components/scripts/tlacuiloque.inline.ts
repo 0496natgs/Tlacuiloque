@@ -1,3 +1,5 @@
+import { cuaderno } from "./cuaderno"
+
 /**
  * Los filtros de un fichero (ver Fichero.tsx). Se combinan entre sí, quedan escritos en la dirección
  * (?escriba=magy-cervantes&anio=2025) para poder compartirla, y al cambiar las piezas que se quedan
@@ -117,14 +119,15 @@ function fichero(f: HTMLElement) {
   }
 
   // La dirección guarda lo elegido: se puede compartir y sobrevive al botón de regresar.
+  // Si hay dos ficheros en la página, cada uno firma lo suyo con su prefijo.
+  const pre = f.dataset.prefijo ?? ""
   function escribir() {
     const u = new URL(location.href)
-    grupos.forEach((g) => (estado[g] ? u.searchParams.set(g, estado[g]) : u.searchParams.delete(g)))
-    const q = busca.value.trim()
-    if (q) u.searchParams.set("q", q)
-    else u.searchParams.delete("q")
-    if (f.dataset.vista === "lista") u.searchParams.set("vista", "lista")
-    else u.searchParams.delete("vista")
+    const poner = (k: string, v?: string) =>
+      v ? u.searchParams.set(pre + k, v) : u.searchParams.delete(pre + k)
+    grupos.forEach((g) => poner(g, estado[g]))
+    poner("q", busca.value.trim())
+    poner("vista", f.dataset.vista === "lista" ? "lista" : "")
     history.replaceState(history.state, "", u)
   }
 
@@ -156,13 +159,13 @@ function fichero(f: HTMLElement) {
 
   const u = new URLSearchParams(location.search)
   grupos.forEach((g) => {
-    const v = u.get(g) ?? ""
+    const v = u.get(pre + g) ?? ""
     if (!pildoras.some((b) => b.dataset.grupo === g && b.dataset.valor === v && v)) return
     estado[g] = v
     if (g !== "anio") barra.dataset.modo = g
   })
-  busca.value = u.get("q") ?? ""
-  if (u.get("vista") === "lista") f.dataset.vista = "lista"
+  busca.value = u.get(pre + "q") ?? ""
+  if (u.get(pre + "vista") === "lista") f.dataset.vista = "lista"
   aplicar()
 }
 
@@ -230,6 +233,9 @@ function iniciar() {
   // ── Ficheros: filtros, búsqueda, años y vistas ───────────────────────────────────────────────
   document.querySelectorAll<HTMLElement>(".fichero").forEach(fichero)
 
+  // ── Cuadernos que se hojean ──────────────────────────────────────────────────────────────────
+  document.querySelectorAll<HTMLElement>(".cuaderno").forEach(cuaderno)
+
   // ── Tarjetas que se inclinan hacia el cursor ─────────────────────────────────────────────────
   if (matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) {
     document.querySelectorAll<HTMLElement>(".piezas .tarjeta-imagen").forEach((n) => {
@@ -276,7 +282,7 @@ function iniciar() {
     const todas = [...document.querySelectorAll<HTMLElement>("[data-visor]")]
     // Para pasar de una lámina a otra: cada lámina una vez, sin contar los recortes de «leerla de cerca».
     // Si la portada también está en una serie, cuenta la de la serie: así el orden es el de la página.
-    const series = todas.filter((b) => !b.dataset.zona && b.closest(".serie, .piezas"))
+    const series = todas.filter((b) => !b.dataset.zona && b.closest(".hojas, .piezas"))
     // En un fichero solo cuentan las láminas que pasaron los filtros.
     const enPila = () =>
       series.length
@@ -344,6 +350,7 @@ function iniciar() {
       }
       buena.src = d.visor!
       titulo.textContent = d.titulo ?? ""
+      visor.dispatchEvent(new CustomEvent("lamina", { detail: d.id }))
       boton("antes").hidden = boton("despues").hidden = pila.length < 2
       completa(false)
       if (d.zona) requestAnimationFrame(() => requestAnimationFrame(() => zona(d.zona!)))

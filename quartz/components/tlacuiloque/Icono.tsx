@@ -132,6 +132,8 @@ const DIBUJOS = {
     l: ["M27 10a17 17 0 1 0 0 34a17 17 0 1 0 0-34Z", "M40 40L55 55"],
   },
   flecha: { l: ["M8 32H54M38 16L55 32L38 48"] },
+  indice: { l: ["M10 10H28V28H10ZM36 10H54V28H36ZM10 36H28V54H10ZM36 36H54V54H36Z"] },
+  pantalla: { l: ["M10 24V10H24M40 10H54V24M54 40V54H40M24 54H10V40"] },
   pausa: { l: ["M22 14V50M42 14V50"] },
   seguir: { l: ["M20 12L50 32L20 52Z"] },
 } satisfies Record<string, Dibujo>

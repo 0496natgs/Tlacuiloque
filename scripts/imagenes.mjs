@@ -17,6 +17,7 @@ const INDICE = "quartz/components/tlacuiloque/imagenes.json"
 const CHICA = 480
 const MEDIANA = 1200
 const GRANDE = 2400
+const CUADERNO = 1500
 // Murales de una sola lámina con letra muy pequeña: se guardan más grandes para poder acercarse.
 const GRANDE_ESPECIAL = { "mujeres-charrua": 3600, "celulas-salud": 3000 }
 
@@ -35,6 +36,7 @@ for (const mural of murales) {
   const destino = path.join(DESTINO, mural)
   fs.mkdirSync(destino, { recursive: true })
   const grande = GRANDE_ESPECIAL[mural] ?? GRANDE
+  const esCuaderno = fs.existsSync(`content/cuadernos/${mural}.md`)
   const entradas = {}
   const archivos = fs
     .readdirSync(path.join(ORIGEN, mural))
@@ -52,14 +54,18 @@ for (const mural of murales) {
       sharp(origen, { limitInputPixels: false }).rotate().flatten({ background: "#fff" })
     const { width, height, orientation } = await sharp(origen).metadata()
     const [w, h] = (orientation ?? 1) >= 5 ? [height, width] : [width, height]
-    const anchos = [...new Set([CHICA, MEDIANA, Math.min(grande, w)])].filter((a) => a <= w)
+    // Un cuaderno trae muchas páginas: con dos tamaños basta para hojear y para leer de cerca.
+    const tamanos = esCuaderno
+      ? [CHICA, Math.min(CUADERNO, w)]
+      : [CHICA, MEDIANA, Math.min(grande, w)]
+    const anchos = [...new Set(tamanos)].filter((a) => a <= w)
     const fecha = fs.statSync(origen).mtimeMs
     for (const ancho of anchos) {
       const salida = path.join(destino, `${nombre}-${ancho}.webp`)
       if (!todo && fs.existsSync(salida) && fs.statSync(salida).mtimeMs > fecha) continue
       await base()
         .resize({ width: ancho })
-        .webp({ quality: ancho > MEDIANA ? 78 : 80, effort: 5 })
+        .webp({ quality: esCuaderno ? 74 : ancho > MEDIANA ? 78 : 80, effort: 5 })
         .toFile(salida)
       hechas++
     }

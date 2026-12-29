@@ -11,6 +11,7 @@ export const GRUPOS = {
   categoria: "Categorías",
   escriba: "Escribas",
   mural: "Murales",
+  autoria: "Autoría",
   tema: "Temas",
   apunte: "Apuntes",
 } as const
@@ -45,6 +46,7 @@ export function Fichero({
   clase,
   porAnio = true,
   buscar,
+  prefijo = "",
 }: {
   piezas: Pieza[]
   grupos: Grupo[]
@@ -54,6 +56,8 @@ export function Fichero({
   /** en la vista de lista, separa las piezas por año */
   porAnio?: boolean
   buscar: string
+  /** distingue a un fichero de otro en la misma página */
+  prefijo?: string
 }) {
   const conValores = grupos
     .map((g) => ({ g, valores: contar(piezas.flatMap((p) => p.en[g] ?? [])) }))
@@ -62,16 +66,21 @@ export function Fichero({
   let ultimo = ""
 
   return (
-    <section class="fichero" data-vista="cuadricula" aria-label={`Buscar ${unidad[1]}`}>
+    <section
+      class="fichero"
+      data-vista="cuadricula"
+      data-prefijo={prefijo}
+      aria-label={`Buscar ${unidad[1]}`}
+    >
       <noscript>
         <style>{".filtros{display:none}"}</style>
       </noscript>
       <div class="filtros" data-modo={conValores[0]?.g}>
         <div class="filtros-fila">
-          <span class="filtros-rotulo" id="filtrar-por">
+          <span class="filtros-rotulo" id={`${prefijo}filtrar-por`}>
             Filtrar por
           </span>
-          <div class="filtros-modos" role="group" aria-labelledby="filtrar-por">
+          <div class="filtros-modos" role="group" aria-labelledby={`${prefijo}filtrar-por`}>
             {conValores.map(({ g }, i) => (
               <button type="button" data-modo={g} aria-pressed={i === 0 ? "true" : "false"}>
                 {GRUPOS[g]}
@@ -114,10 +123,10 @@ export function Fichero({
           ))}
         </div>
         <div class="filtros-fila">
-          <span class="filtros-rotulo" id="por-anio">
+          <span class="filtros-rotulo" id={`${prefijo}por-anio`}>
             Año
           </span>
-          <div class="pildoras" role="group" aria-labelledby="por-anio">
+          <div class="pildoras" role="group" aria-labelledby={`${prefijo}por-anio`}>
             <button
               type="button"
               class="pildora"
