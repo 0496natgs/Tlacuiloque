@@ -67,4 +67,4 @@ laminas:
 
 ¿El diseño necesita apellidos? ¿Quién lo enseña, quién lo contrata, a quién sirve? Durante tres días, el 8.º Foro reunió conferencias y mesas de diálogo sobre educación, empleo, política pública, sostenibilidad e inteligencia artificial.
 
-La relatoría visual fue de Alba, Ivonne Ramírez, Nora y Martha Palomares. Aquí están las láminas de Alba, que resumen cada sesión en una sola vista, y las de Nora, que la siguen paso a paso.
+La relatoría visual fue de Alba Yáñez, Ivonne Ramírez, Nora Morales y Martha Palomares. Aquí están las láminas de Alba, que resumen cada sesión en una sola vista, y las de Nora, que la siguen paso a paso.

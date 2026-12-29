@@ -1,5 +1,5 @@
 ---
-title: Alba
+title: Alba Yáñez
 description: Libreta en blanco y negro. Glifos, vasijas y pirámides copiados con paciencia.
 detalle: culturas-mesoamericanas/alba-14 @ 25,3,20,25.8
 especialidad: Apuntes para la difusión cultural
