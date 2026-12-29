@@ -22,6 +22,12 @@ node scripts/vista-previa.mjs
 
 Después abre <http://localhost:8090/>.
 
+## Seguridad
+
+Las páginas solo cargan archivos de este sitio: nada de Google ni de otros servicios. Lo pone
+`scripts/seguridad.mjs` al construir. Si una nota incluye una imagen o un video de otra dirección, la
+publicación se detiene y dice en qué página está: guarda la imagen en `content/imagenes/`.
+
 ## Dominio
 
 `baseUrl`, en `quartz.config.yaml`, es la dirección oficial: `tlacuiloque.com`. Con cualquier otra,

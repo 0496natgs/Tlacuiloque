@@ -84,10 +84,24 @@ for (const [n, c] of Object.entries({
   guardar(`sello-chico-${n}`, svg(VISTA, sello(c, true)))
 }
 
-// Favicon: solo la cabeza, sobre un cuadro terracota. A 32 px el cuerpo entero no se lee.
+// Favicon: la cabeza del escriba con los colores de la imagen para compartir. En una pestaña mide
+// 16 o 32 px y el cuerpo entero no se lee.
+const deCabeza = (t) => (t.g === "cabeza" || t.g === "tocado") && !t.fino
+const cabeza = [
+  ...RELLENOS.map((r) => `<path fill="${COLOR[r.c]}" d="${r.d}"/>`),
+  `<g fill="${COLOR.tinta}">${SOLIDOS.filter(deCabeza)
+    .map((s) => camino(s.d))
+    .join("")}</g>`,
+  `<path fill="${COLOR[PLUMA.c]}" d="${PLUMA.d}"/>`,
+  `<g ${linea(COLOR.tinta, 7.5)}>${[...SOLIDOS, ...TRAZOS]
+    .filter(deCabeza)
+    .map((t) => camino(t.d))
+    .join("")}</g>`,
+  `<g fill="${COLOR.ocre}" stroke="${COLOR.tinta}" stroke-width="7.5">${redondo}</g>`,
+].join("")
 const favicon = svg(
   "0 0 320 320",
-  `<rect width="320" height="320" rx="54" fill="${COLOR.terracota}"/><clipPath id="c"><rect width="320" height="320" rx="54"/></clipPath><g clip-path="url(#c)"><g transform="translate(-338 32)">${sello(COLOR.papel, true)}</g></g>`,
+  `<clipPath id="c"><rect width="320" height="320" rx="54"/></clipPath><g clip-path="url(#c)"><rect width="320" height="320" fill="${COLOR.papel}"/><g transform="translate(-422.7 -8) scale(1.18)">${cabeza}</g></g>`,
 )
 guardar("favicon", favicon)
 await sharp(Buffer.from(favicon), { density: 300 })
