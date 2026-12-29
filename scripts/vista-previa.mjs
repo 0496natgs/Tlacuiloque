@@ -45,6 +45,9 @@ http
       "content-type": TIPOS[path.extname(f)] ?? "application/octet-stream",
       "cache-control": "no-store",
     })
-    fs.createReadStream(f).pipe(res)
+    // Mientras el sitio se construye los archivos van y vienen: que eso no apague la vista previa.
+    fs.createReadStream(f)
+      .on("error", () => res.destroy())
+      .pipe(res)
   })
   .listen(puerto, () => console.log(`http://localhost:${puerto}${inicio}`))

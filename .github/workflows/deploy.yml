@@ -30,6 +30,8 @@ jobs:
         run: npm ci
       - name: Revisar que solo haya murales públicos
         run: npm run revisar
+      - name: Revisar el código
+        run: npx tsc --noEmit
       - name: Construir el sitio
         run: npx quartz build
       - uses: actions/upload-pages-artifact@v5

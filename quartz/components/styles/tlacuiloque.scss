@@ -1350,6 +1350,21 @@ html:not(.js) .page .filtros {
     margin-top: 1.4rem;
   }
 }
+// Entre teléfono y pantalla ancha, el texto sube y las tapas quedan de buen tamaño.
+@media (min-width: 701px) and (max-width: 1240px) {
+  .muestra > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .muestra .muestra-texto {
+    max-width: 38rem;
+  }
+  .muestra ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .muestra li:nth-child(5) {
+    display: none;
+  }
+}
 
 // ── Fichero: filtros y piezas ────────────────────────────────────────────────────────────────
 

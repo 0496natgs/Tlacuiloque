@@ -53,7 +53,10 @@ export function cuaderno(raiz: HTMLElement) {
 
   const deMolde = (n: string) => () => {
     const m = $(`template[data-cara="${n}"]`) as unknown as HTMLTemplateElement
-    return m.content.firstElementChild!.cloneNode(true) as HTMLElement
+    const cara = m.content.firstElementChild!.cloneNode(true) as HTMLElement
+    // La tapa es lo primero que se ve: su dibujo no espera.
+    cara.querySelectorAll("img").forEach((i) => (i.loading = "eager"))
+    return cara
   }
   let capitulo = ""
   let hojas: HTMLElement[] = []
