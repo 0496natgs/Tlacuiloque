@@ -33,14 +33,46 @@ export async function stashContentFolder(contentFolder) {
   await fs.promises.rm(contentFolder, { force: true, recursive: true })
 }
 
-export function gitPull(origin, branch) {
-  const flags = ["--no-rebase", "--autostash", "--no-edit", "--allow-unrelated-histories"]
+/**
+ * @param {string} origin
+ * @param {string} branch
+ * @param {{ autostash?: boolean }} options con `autostash: false`, git se niega a bajar cambios
+ *   encima de lo que no se ha guardado, en vez de apartarlo y regresarlo
+ */
+export function gitPull(origin, branch, { autostash = true } = {}) {
+  const flags = [
+    "--no-rebase",
+    autostash ? "--autostash" : "--no-autostash",
+    "--no-edit",
+    "--allow-unrelated-histories",
+  ]
   const out = spawnSync("git", ["pull", ...flags, origin, branch], { stdio: "inherit" })
   if (out.stderr) {
     throw new Error(styleText("red", `Error while pulling updates: ${out.stderr}`))
   } else if (out.status !== 0) {
     throw new Error(styleText("red", "Error while pulling updates"))
   }
+}
+
+/** Corre git sin mostrar nada y dice si funcionó y qué respondió. */
+export function gitQuiet(...args) {
+  const out = spawnSync("git", args, { encoding: "utf-8" })
+  return { ok: out.status === 0, text: out.stdout ?? "" }
+}
+
+/** Archivos que git no pudo juntar porque se editaron en dos lugares a la vez. */
+export function clashingFiles() {
+  return gitQuiet("diff", "--name-only", "--diff-filter=U", "-z").text.split("\0").filter(Boolean)
+}
+
+/** Los que nadie ha resuelto todavía: faltan o conservan las marcas de git. */
+export function unresolvedFiles() {
+  return clashingFiles().filter((file) => {
+    const stages = gitQuiet("ls-files", "-u", "--", file).text
+    const inBothVersions = / 2\t/.test(stages) && / 3\t/.test(stages)
+    if (!inBothVersions || !fs.existsSync(file)) return true
+    return /^(<{7}|>{7}) /m.test(fs.readFileSync(file, "utf-8"))
+  })
 }
 
 export async function popContentFolder(contentFolder) {

@@ -8,9 +8,12 @@ Obsidian, se construye con [Quartz](https://quartz.jzhao.xyz) y GitHub Actions l
 1. Copia los originales en `private/originales/<nombre>/` y corre `npm run imagenes`.
 2. En Obsidian, crea una nota en `content/murales/` con la plantilla `templates/Mural.md`.
 3. Llena la ficha. Solo se publica lo que diga `permiso: Público`.
-4. Sube los cambios. El sitio se actualiza en unos minutos.
+4. Publica con `npx quartz sync`. El sitio se actualiza en unos minutos.
 
-`npm run revisar` comprueba las fichas; si algo falta, lo dice y no deja publicar.
+`npx quartz sync` revisa las fichas (`npm run revisar`), guarda tus cambios, los junta con lo que se
+haya editado en github.com y publica. Si algo no puede ser público, o si la misma parte de una página
+se editó en los dos lugares, se detiene sin subir nada y dice qué hacer. Solo publica la rama `main`:
+los borradores en otras ramas se quedan en tu computadora.
 
 ## Ver el sitio en tu computadora
 

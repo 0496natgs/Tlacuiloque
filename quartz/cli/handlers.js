@@ -17,12 +17,15 @@ import { Mutex } from "async-mutex"
 import { CreateArgv } from "./args.js"
 import { globby } from "globby"
 import {
+  clashingFiles,
   exitIfCancel,
   escapePath,
   gitPull,
+  gitQuiet,
   popContentFolder,
   stashContentFolder,
   symlinkOrCopy,
+  unresolvedFiles,
 } from "./helpers.js"
 import {
   handlePluginRestore,
@@ -724,78 +727,144 @@ export async function handleRestore(argv) {
   await popContentFolder(contentFolder)
 }
 
+/** La rama que se publica. Las demás son borradores y nunca se suben con sync. */
+const RAMA_PUBLICA = "main"
+
+/** Termina un sync que no pudo completarse y dice por qué. Hasta ese punto nada llegó a GitHub. */
+function detener(...lineas) {
+  console.log(styleText("red", "\nNo se publicó nada."))
+  for (const linea of lineas) console.log(linea)
+  process.exitCode = 1
+}
+
+/** Lo que impide publicar según `npm run revisar`: fichas sin permiso, incompletas o con notas internas. */
+function erroresDeFichas() {
+  const res = spawnSync(process.execPath, ["scripts/revisar-murales.mjs"], { encoding: "utf-8" })
+  if (res.status === 0) return []
+  const errores = (res.stderr ?? "").split("\n").filter((linea) => linea.trim())
+  return errores.length > 0 ? errores : ["  La revisión de las fichas no pudo correr."]
+}
+
 /**
  * Handles `npx quartz sync`
+ *
+ * Este sitio también se edita en github.com, así que sync no funciona como el original de Quartz:
+ * guarda los cambios de esta computadora, los junta con los de GitHub y entonces publica. Nunca
+ * regresa copias viejas de las páginas ni fuerza la subida, así que no puede borrar lo editado en
+ * línea. (Si `content` es un enlace a otra carpeta, esa carpeta se toma como la buena.)
+ *
+ * El repositorio es público: solo sube la rama principal, y antes revisa las fichas.
  * @param {*} argv arguments for `sync`
  */
 export async function handleSync(argv) {
   const contentFolder = resolveContentPath(argv.directory)
   console.log(`\n${styleText(["bgGreen", "black"], ` Quartz v${version} `)}\n`)
-  console.log("Backing up your content")
+
+  const rama = gitQuiet("rev-parse", "--abbrev-ref", "HEAD").text.trim()
+  if (rama !== RAMA_PUBLICA) {
+    detener(
+      `Estás en el borrador «${rama}», que no se publica. Los borradores se quedan en esta computadora.`,
+      `Para volver a lo publicado: \`git switch ${RAMA_PUBLICA}\``,
+    )
+    return
+  }
+
+  const sinResolver = unresolvedFiles()
+  if (sinResolver.length > 0) {
+    detener(
+      "Estos archivos se editaron en dos lugares y falta juntar las dos versiones:",
+      ...sinResolver.map((archivo) => `  - ${archivo}`),
+      "Deja el texto que quieras, borra los renglones que empiezan con <<<<<<<, ======= y >>>>>>>, y",
+      "corre `npx quartz sync` otra vez. Para volver a tu página como estaba: `git merge --abort`.",
+    )
+    return
+  }
+
+  const mal = erroresDeFichas()
+  if (mal.length > 0) {
+    detener(
+      "Hay algo que todavía no puede ser público:",
+      ...mal,
+      "Corrígelo, o mueve la nota a private/, y corre `npx quartz sync` otra vez.",
+    )
+    return
+  }
+
+  const contentStat = await fs.promises.lstat(contentFolder)
+  const esEnlace = contentStat.isSymbolicLink()
 
   if (argv.commit) {
-    const contentStat = await fs.promises.lstat(contentFolder)
-    if (contentStat.isSymbolicLink()) {
-      const linkTarg = await fs.promises.readlink(contentFolder)
-      console.log(styleText("yellow", "Detected symlink, trying to dereference before committing"))
-
-      // stash symlink file
+    console.log("Guardando tus cambios")
+    if (esEnlace) {
+      const destino = await fs.promises.readlink(contentFolder)
       await stashContentFolder(contentFolder)
-
-      // follow symlink and copy content
-      await fs.promises.cp(linkTarg, contentFolder, {
-        recursive: true,
-        preserveTimestamps: true,
-      })
+      await fs.promises.cp(destino, contentFolder, { recursive: true, preserveTimestamps: true })
     }
 
-    const currentTimestamp = new Date().toLocaleString("en-US", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    })
-    const commitMessage = argv.message ?? `Quartz sync: ${currentTimestamp}`
-    spawnSync("git", ["add", "."], { stdio: "inherit" })
-    spawnSync("git", ["commit", "-m", commitMessage], { stdio: "inherit" })
+    const ahora = new Date().toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })
+    const mensaje = argv.message ?? `Cambios desde Obsidian: ${ahora}`
+    const agregado = spawnSync("git", ["add", "."], { stdio: "inherit" }).status === 0
+    const juntando = gitQuiet("rev-parse", "-q", "--verify", "MERGE_HEAD").ok
+    const nadaNuevo = agregado && !juntando && gitQuiet("diff", "--cached", "--quiet").ok
+    const guardado =
+      nadaNuevo ||
+      (agregado && spawnSync("git", ["commit", "-m", mensaje], { stdio: "inherit" }).status === 0)
 
-    if (contentStat.isSymbolicLink()) {
-      // put symlink back
-      await popContentFolder(contentFolder)
+    if (esEnlace) await popContentFolder(contentFolder)
+
+    if (nadaNuevo) console.log("No hay cambios nuevos en esta computadora")
+    if (!guardado) {
+      detener("Git no pudo guardar tus cambios; arriba dice por qué. Tus archivos están intactos.")
+      return
     }
   }
-
-  await stashContentFolder(contentFolder)
 
   if (argv.pull) {
-    console.log(
-      "Pulling updates from your repository. You may need to resolve some `git` conflicts if you've made changes to components or plugins.",
-    )
+    console.log("Bajando lo que se editó en GitHub")
+    // Las páginas se quedan en su lugar para que git pueda juntar las dos versiones. Solo una
+    // carpeta enlazada tiene que quitarse de en medio.
+    if (esEnlace) await stashContentFolder(contentFolder)
+    let bajado = false
+    let choques = []
     try {
-      gitPull(ORIGIN_NAME, QUARTZ_SOURCE_BRANCH)
+      gitPull(ORIGIN_NAME, RAMA_PUBLICA, { autostash: esEnlace })
+      bajado = true
     } catch {
-      console.log(
-        styleText("red", "An error occurred while pulling updates from your repository.") +
-          "\nCheck your network connection and git credentials.",
+      choques = clashingFiles()
+      if (choques.length > 0) gitQuiet("merge", "--abort")
+    }
+    if (esEnlace) await popContentFolder(contentFolder)
+
+    if (choques.length > 0) {
+      detener(
+        "La misma parte de estos archivos se editó aquí y en GitHub:",
+        ...choques.map((archivo) => `  - ${archivo}`),
+        "Las dos versiones están a salvo: la tuya en esta computadora y la otra en GitHub.",
+        "Para juntarlas, corre `git pull --no-rebase`, abre cada archivo, deja el texto que quieras,",
+        "borra los renglones que empiezan con <<<<<<<, ======= y >>>>>>>, y corre `npx quartz sync`.",
       )
-      await popContentFolder(contentFolder)
+      return
+    }
+    if (!bajado) {
+      detener(
+        "No se pudieron bajar los cambios de GitHub; arriba dice por qué.",
+        "Revisa tu conexión y tu sesión. Tus cambios están a salvo en esta computadora.",
+      )
       return
     }
   }
 
-  await popContentFolder(contentFolder)
   if (argv.push) {
-    console.log("Pushing your changes")
-    const currentBranch = execSync("git rev-parse --abbrev-ref HEAD").toString().trim()
-    const res = spawnSync("git", ["push", "-uf", ORIGIN_NAME, currentBranch], {
-      stdio: "inherit",
-    })
+    console.log("Publicando tus cambios")
+    const res = spawnSync("git", ["push", "-u", ORIGIN_NAME, RAMA_PUBLICA], { stdio: "inherit" })
     if (res.status !== 0) {
-      console.log(
-        styleText("red", `An error occurred while pushing to remote ${ORIGIN_NAME}.`) +
-          "\nCheck that you have push access to the remote repository.",
+      detener(
+        "GitHub no aceptó los cambios; arriba dice por qué. Están a salvo en esta computadora.",
+        "Si dice `rejected`, en GitHub hay algo más nuevo: corre `npx quartz sync` sin `--no-pull`.",
       )
       return
     }
   }
 
-  console.log(styleText("green", "Done!"))
+  console.log(styleText("green", "¡Listo!"))
 }
