@@ -1,3 +1,4 @@
+import { Parada, Riel } from "./Riel"
 import { Root } from "hast"
 import { QuartzComponentProps } from "../types"
 import {
@@ -71,6 +72,16 @@ export function MuralPage(props: QuartzComponentProps) {
     ["Clave", m.clave],
   ]
 
+  const paradas: Parada[] = [
+    ...(portada ? ([["lamina", "La lámina", "claridad"]] as Parada[]) : []),
+    ["ficha", "La historia y la ficha", "memoria"],
+    ...(m.lectura.length > 0 ? ([["de-cerca", "Para leerla de cerca", "lupa"]] as Parada[]) : []),
+    ...(m.laminas.length > 1
+      ? grupos.map(({ e }): Parada => [`de-${e.id}`, `Láminas de ${e.nombre}`, "taller"])
+      : []),
+    ["otros-murales", "Otros murales", "accion"],
+  ]
+
   return (
     <article class="mural">
       <header class="mural-cabeza">
@@ -82,7 +93,7 @@ export function MuralPage(props: QuartzComponentProps) {
       </header>
 
       {portada && (
-        <figure class="mural-obra">
+        <figure class="mural-obra" id="lamina">
           <button type="button" {...paraVisor(portada, slug, pie(portada))}>
             <img
               src={src(slug, portada, mediana(portada))}
@@ -101,7 +112,7 @@ export function MuralPage(props: QuartzComponentProps) {
         </figure>
       )}
 
-      <div class="mural-cuerpo">
+      <div class="mural-cuerpo" id="ficha">
         <div class="prosa">{pintar((tree as Root).children, fileData.filePath!)}</div>
         <dl class="ficha">
           {ficha
@@ -116,7 +127,7 @@ export function MuralPage(props: QuartzComponentProps) {
       </div>
 
       {m.lectura.length > 0 && (
-        <section class="lectura">
+        <section class="lectura" id="de-cerca">
           <h2>Para leerla de cerca</h2>
           <ol>
             {m.lectura.map((r) => (
@@ -140,7 +151,7 @@ export function MuralPage(props: QuartzComponentProps) {
 
       {m.laminas.length > 1 &&
         grupos.map(({ e, ls }) => (
-          <section class="serie">
+          <section class="serie" id={`de-${e.id}`}>
             <header>
               <h2>
                 <a href={ir(slug, e.slug)}>{e.nombre}</a>
@@ -171,7 +182,7 @@ export function MuralPage(props: QuartzComponentProps) {
           </section>
         ))}
 
-      <section class="siguientes">
+      <section class="siguientes" id="otros-murales">
         <h2>Otros murales</h2>
         <div>
           {relacionados(m, todos).map((o) => (
@@ -179,6 +190,7 @@ export function MuralPage(props: QuartzComponentProps) {
           ))}
         </div>
       </section>
+      <Riel paradas={paradas} />
     </article>
   )
 }

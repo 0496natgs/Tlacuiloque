@@ -15,6 +15,7 @@ export function Tarjeta({
   medida = "(max-width: 700px) 92vw, 33vw",
   pronto = false,
   tipo = false,
+  breve = false,
 }: {
   m: Mural
   es: Escriba[]
@@ -24,6 +25,8 @@ export function Tarjeta({
   pronto?: boolean
   /** muestra el tipo de evento sobre la imagen */
   tipo?: boolean
+  /** solo título y año */
+  breve?: boolean
 }) {
   const l = m.portada
   return (
@@ -46,8 +49,8 @@ export function Tarjeta({
       <span class="tarjeta-texto">
         <strong>{m.titulo}</strong>
         <small>
-          {[m.anio, unir(nombres(m, es))].filter(Boolean).join(" · ")}
-          {m.laminas.length > 1 && ` · ${m.laminas.length} láminas`}
+          {[m.anio, !breve && unir(nombres(m, es))].filter(Boolean).join(" · ")}
+          {!breve && m.laminas.length > 1 && ` · ${m.laminas.length} láminas`}
         </small>
       </span>
     </a>

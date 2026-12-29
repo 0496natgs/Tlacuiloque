@@ -1,6 +1,7 @@
 import { PageFrame, PageFrameProps } from "./types"
 import { FullSlug } from "../../util/path"
 import { Encabezado, Pie } from "../tlacuiloque/Marco"
+import { Subir } from "../tlacuiloque/Riel"
 import { Inicio } from "../tlacuiloque/Inicio"
 import { MuralPage } from "../tlacuiloque/MuralPage"
 import {
@@ -40,6 +41,7 @@ export const TlacuiloqueFrame: PageFrame = {
           <Vista {...componentData} />
         </main>
         <Pie {...componentData} />
+        <Subir />
         {/^(murales|escribas)\/(?!index$)/.test(slug) && <Visor />}
         <script
           type="module"

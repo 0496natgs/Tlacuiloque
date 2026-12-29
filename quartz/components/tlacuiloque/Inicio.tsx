@@ -5,6 +5,7 @@ import { Parte, partir, pintar, puntos, sinLista, esEtiqueta } from "./partes"
 import { EscribaMinimo } from "./EscribaMinimo"
 import { Icono, iconoPara } from "./Icono"
 import { Corro, Signo } from "./Corro"
+import { Parada, Riel } from "./Riel"
 import { Detalle, Tarjeta } from "./Tarjeta"
 import { Flecha } from "./Marco"
 import { FullSlug } from "../../util/path"
@@ -79,8 +80,19 @@ export function Inicio(props: QuartzComponentProps) {
             </section>
           ),
       )}
+      <Riel paradas={partes.map((x) => [x.id, x.titulo, SIGNOS[x.id] ?? "pensar"])} />
     </>
   )
+}
+
+/** Qué signo lleva cada sección en el menú lateral. */
+const SIGNOS: Record<string, Parada[2]> = {
+  "escuchamos-pensamos-registramos": "escuchar",
+  murales: "memoria",
+  "la-historia-de-los-tlacuilos": "registrar",
+  "documentacion-viva": "conferencia",
+  "la-firma-de-cada-escriba": "taller",
+  escribenos: "carta",
 }
 
 type Pintar = (n: Parameters<typeof pintar>[0]) => preact.ComponentChild
@@ -117,34 +129,39 @@ const Pasos = ({ x, p }: { x: Parte; p: Pintar }) => (
   </section>
 )
 
+/** Una muestra pequeña: solo para saber que hay más en el archivo. */
 const Destacados = (o: {
   x: Parte
   p: Pintar
   ms: Mural[]
   es: Escriba[]
   total: Mural[]
-  slug: QuartzComponentProps["fileData"]["slug"]
+  slug: FullSlug
 }) => {
   const laminas = o.total.reduce((n, m) => n + m.laminas.length, 0)
   return (
-    <section class="destacados" id={o.x.id}>
-      <div class="mosaico">
-        <div class="mosaico-texto">
+    <section class="muestra" id={o.x.id}>
+      <div>
+        <div class="muestra-texto">
           <h2>{o.x.titulo}</h2>
           {o.p(o.x.nodos)}
-          <a class="boton boton-papel" href={ir(o.slug!, "murales/index")}>
+          <a class="boton boton-papel" href={ir(o.slug, "murales/index")}>
             Ver las {laminas} láminas
           </a>
         </div>
-        {o.ms.map((m, i) => (
-          <Tarjeta
-            m={m}
-            es={o.es}
-            desde={o.slug!}
-            clase={`m${i + 1}`}
-            medida={i === 0 ? "(max-width: 700px) 92vw, 62vw" : "(max-width: 700px) 92vw, 34vw"}
-          />
-        ))}
+        <ul>
+          {o.ms.slice(0, 4).map((m) => (
+            <li>
+              <Tarjeta
+                breve
+                m={m}
+                es={o.es}
+                desde={o.slug}
+                medida="(max-width: 700px) 45vw, 220px"
+              />
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )

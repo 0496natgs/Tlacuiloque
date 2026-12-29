@@ -4,11 +4,9 @@ titular: Escribas visuales
 description: Colectivo de escribas visuales que convierte palabras, ideas y conversaciones en memoria gráfica.
 destacados:
   - "[[mujeres-charrua]]"
-  - "[[gbas]]"
-  - "[[celulas-salud]]"
-  - "[[red-territorios]]"
   - "[[8m-2024]]"
-  - "[[culturas-mesoamericanas]]"
+  - "[[celulas-salud]]"
+  - "[[gbas]]"
 ---
 
 Somos Tlacuiloque: un colectivo de escribas visuales que convierte palabras, ideas y conversaciones en **memoria gráfica**.

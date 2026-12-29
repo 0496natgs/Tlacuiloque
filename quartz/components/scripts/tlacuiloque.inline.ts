@@ -194,6 +194,39 @@ function iniciar() {
     }),
   )
 
+  // ── Al bajar: línea del menú, menú lateral y «volver arriba» ─────────────────────────────────
+  const raiz = document.documentElement
+  const paradas = [...document.querySelectorAll<HTMLAnchorElement>(".riel a")].map((a) => ({
+    a,
+    seccion: document.getElementById(a.hash.slice(1))!,
+  }))
+  const alBajar = () => {
+    raiz.classList.toggle("bajado", scrollY > 8)
+    raiz.classList.toggle("lejos", scrollY > innerHeight * 0.6)
+    const actual = paradas
+      .filter((p) => p.seccion.getBoundingClientRect().top <= innerHeight * 0.4)
+      .pop()
+    paradas.forEach((p) => {
+      if (p === actual) p.a.setAttribute("aria-current", "true")
+      else p.a.removeAttribute("aria-current")
+    })
+  }
+  let pedido = 0
+  addEventListener(
+    "scroll",
+    () => {
+      cancelAnimationFrame(pedido)
+      pedido = requestAnimationFrame(alBajar)
+    },
+    { passive: true },
+  )
+  alBajar()
+  document.querySelector(".subir")?.addEventListener("click", (e) => {
+    e.preventDefault() // sin dejar «#top» en la dirección, que en el archivo lleva los filtros
+    scrollTo({ top: 0 })
+    document.querySelector<HTMLElement>(".marca")?.focus({ preventScroll: true })
+  })
+
   // ── Ficheros: filtros, búsqueda, años y vistas ───────────────────────────────────────────────
   document.querySelectorAll<HTMLElement>(".fichero").forEach(fichero)
 
