@@ -1,0 +1,44 @@
+filters:
+  and:
+    - file.inFolder("content/murales") || file.inFolder("private/murales")
+    - file.name != "index"
+properties:
+  note.clave:
+    displayName: Clave
+  note.title:
+    displayName: Título
+  note.fecha:
+    displayName: Fecha
+  note.tipo_evento:
+    displayName: Tipo de evento
+  note.escribas:
+    displayName: Escribas
+  note.temas:
+    displayName: Temas
+  note.apuntes:
+    displayName: Apuntes
+  note.permiso:
+    displayName: Permiso
+views:
+  - type: cards
+    name: Murales
+    image: note.imagen
+    imageFit: cover
+    order:
+      - note.title
+      - note.fecha
+      - note.escribas
+  - type: table
+    name: Fichas
+    order:
+      - note.clave
+      - note.title
+      - note.fecha
+      - note.tipo_evento
+      - note.escribas
+      - note.temas
+      - note.apuntes
+      - note.permiso
+    sort:
+      - property: note.fecha
+        direction: DESC

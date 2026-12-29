@@ -1,0 +1,41 @@
+# Tlacuiloque
+
+Sitio de [Tlacuiloque](https://tlacuiloque.com), colectivo de escribas visuales. Se escribe en
+Obsidian, se construye con [Quartz](https://quartz.jzhao.xyz) y GitHub Actions lo publica solo.
+
+## Agregar un mural
+
+1. Copia los originales en `private/originales/<nombre>/` y corre `npm run imagenes`.
+2. En Obsidian, crea una nota en `content/murales/` con la plantilla `templates/Mural.md`.
+3. Llena la ficha. Solo se publica lo que diga `permiso: Público`.
+4. Sube los cambios. El sitio se actualiza en unos minutos.
+
+`npm run revisar` comprueba las fichas; si algo falta, lo dice y no deja publicar.
+
+## Ver el sitio en tu computadora
+
+```
+npm ci
+npx quartz build
+node scripts/vista-previa.mjs
+```
+
+Después abre <http://localhost:8090/>.
+
+## Dominio
+
+`baseUrl`, en `quartz.config.yaml`, es la dirección oficial: `tlacuiloque.com`. Con cualquier otra,
+el sitio se vuelve una vista previa y pide a los buscadores que no lo muestren.
+
+## Qué hay en cada carpeta
+
+- `content/`: los textos, las fichas y las imágenes.
+- `private/`: borradores, originales y pendientes. Git la ignora: nunca se sube.
+- `quartz/components/tlacuiloque/`: el diseño del sitio.
+- `scripts/`: imágenes, logo, revisión y vista previa.
+
+## Derechos
+
+El código es de Quartz y se distribuye con licencia MIT (`LICENSE.txt`). **Los murales, las
+ilustraciones, los textos y el logotipo son de Tlacuiloque y de sus escribas, y no entran en esa
+licencia.** Para usarlos, escribe a escribas@tlacuiloque.com.

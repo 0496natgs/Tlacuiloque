@@ -1,0 +1,356 @@
+import { Root } from "hast"
+import { QuartzComponentProps } from "../types"
+import { Escriba, Mural, enlace, enlazador, escribas, ir, murales } from "./murales"
+import { clave, partir, pintar, puntos, sinLista } from "./partes"
+import { Detalle, Tarjeta, TarjetaLamina, nombres } from "./Tarjeta"
+import { CORREO, INSTAGRAM } from "./Marco"
+import { Fichero, Pieza } from "./Fichero"
+import { Icono, iconoPara } from "./Icono"
+import { Corro } from "./Corro"
+import { Sello } from "./Escriba"
+
+const Cabeza = ({ titulo, children }: { titulo: string; children?: preact.ComponentChildren }) => (
+  <header class="pagina-cabeza">
+    <h1>{titulo}</h1>
+    <div class="entrada">{children}</div>
+  </header>
+)
+const titulo = (p: QuartzComponentProps) => String(p.fileData.frontmatter?.title ?? "")
+const cuerpo = (p: QuartzComponentProps) =>
+  pintar((p.tree as Root).children, p.fileData.filePath ?? "")
+
+const unicos = (l: (string | undefined)[]) => [...new Set(l.filter((x): x is string => !!x))]
+
+/** Lo que un mural ofrece a los filtros. La búsqueda también mira los títulos de sus láminas. */
+const deMural = (m: Mural, es: Escriba[]) => ({
+  en: {
+    categoria: unicos([m.tipoEvento]),
+    escriba: nombres(m, es),
+    mural: [m.titulo],
+    tema: m.temas,
+    apunte: m.apuntes,
+  },
+  anios: unicos([m.anio]),
+  texto: [m.titulo, m.idea, m.evento, m.lugar, m.convocante, m.participantes, m.tipoEvento].concat(
+    m.temas,
+    m.apuntes,
+    nombres(m, es),
+  ) as string[],
+})
+
+export function Archivo(p: QuartzComponentProps) {
+  const es = escribas(p.allFiles)
+  const piezas: Pieza[] = murales(p.allFiles).map((m, i) => {
+    const d = deMural(m, es)
+    return {
+      ...d,
+      texto: d.texto.concat(m.laminas.map((l) => l.titulo ?? "")),
+      nodo: <Tarjeta m={m} es={es} desde={p.fileData.slug!} pronto={i < 3} tipo />,
+    }
+  })
+  return (
+    <>
+      <Cabeza titulo={titulo(p)}>{cuerpo(p)}</Cabeza>
+      <Fichero
+        piezas={piezas}
+        grupos={["categoria", "escriba", "tema", "apunte"]}
+        unidad={["mural", "murales"]}
+        clase="piezas-murales"
+        buscar="Busca un mural, un tema…"
+      />
+    </>
+  )
+}
+
+export function Escribas(p: QuartzComponentProps) {
+  const slug = p.fileData.slug!
+  const ms = murales(p.allFiles)
+  const { antes, partes } = partir((p.tree as Root).children, "h2")
+  const fp = p.fileData.filePath!
+  const piezas: Pieza[] = escribas(p.allFiles).map((e) => {
+    const suyos = ms.filter((m) => m.escribas.includes(e.id))
+    const n = suyos.flatMap((m) => m.laminas).filter((l) => l.escriba === e.id).length
+    return {
+      en: {
+        apunte: e.apuntes,
+        categoria: unicos(suyos.map((m) => m.tipoEvento)),
+        mural: suyos.map((m) => m.titulo),
+        tema: unicos(suyos.flatMap((m) => m.temas)),
+      },
+      anios: unicos(suyos.map((m) => m.anio)),
+      texto: [e.nombre, e.firma, e.especialidad ?? "", e.especialidadTexto ?? "", ...e.apuntes],
+      nodo: (
+        <a class="tarjeta tarjeta-escriba" href={ir(slug, e.slug)}>
+          <span class="tarjeta-imagen">
+            {e.recorte && <Detalle r={e.recorte} desde={slug} ancho={1200} />}
+          </span>
+          <span class="tarjeta-texto">
+            <strong>{e.nombre}</strong>
+            {e.especialidad && <em>{e.especialidad}</em>}
+            <span class="tarjeta-firma">{e.firma}</span>
+            <small>
+              {n} {n === 1 ? "lámina" : "láminas"}
+            </small>
+          </span>
+        </a>
+      ),
+    }
+  })
+  return (
+    <>
+      <Cabeza titulo={titulo(p)}>{pintar(antes, fp)}</Cabeza>
+      <Fichero
+        piezas={piezas}
+        grupos={["apunte", "categoria", "tema", "mural"]}
+        unidad={["escriba", "escribas"]}
+        clase="piezas-escribas"
+        porAnio={false}
+        buscar="Busca un nombre, un estilo…"
+      />
+      {partes.map((x) => (
+        <section class="seccion apuntes" id={x.id}>
+          <header>
+            <h2>{x.titulo}</h2>
+            {pintar(sinLista(x.nodos), fp)}
+          </header>
+          <ul class="losetas">
+            {puntos(x.nodos).map((q) => (
+              <li>
+                <Icono n={iconoPara(q.titulo)} />
+                <div>
+                  <h3>{q.titulo}</h3>
+                  <p>{pintar(q.nodos, fp)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  )
+}
+
+export function EscribaPage(p: QuartzComponentProps) {
+  const slug = p.fileData.slug!
+  const es = escribas(p.allFiles)
+  const e = es.find((x) => x.slug === slug)
+  const id = enlace(slug)
+  const piezas: Pieza[] = murales(p.allFiles)
+    .filter((m) => m.escribas.includes(id))
+    .flatMap((m) =>
+      m.laminas
+        .filter((l) => l.escriba === id)
+        .map((l) => {
+          const d = deMural(m, es)
+          return {
+            ...d,
+            texto: [l.titulo ?? "", ...d.texto],
+            razon: l.w / l.h,
+            nodo: <TarjetaLamina l={l} m={m} desde={slug} />,
+          }
+        }),
+    )
+  const parrafos = cuerpo(p)
+  return (
+    <>
+      <header class="escriba-cabeza">
+        <div>
+          <nav class="migas" aria-label="Ruta">
+            <a href={ir(slug, "escribas/index")}>Escribas</a>
+          </nav>
+          <h1>{titulo(p)}</h1>
+          <div class="entrada">
+            <p>{e?.firma}</p>
+            {parrafos}
+          </div>
+          {e?.especialidad && (
+            <div class="especialidad">
+              <h2>{e.especialidad}</h2>
+              <p>{e.especialidadTexto}</p>
+            </div>
+          )}
+          {e?.sitio && (
+            <p>
+              <a class="enlace" href={e.sitio}>
+                {e.sitio.replace(/^https?:\/\//, "")}
+              </a>
+            </p>
+          )}
+        </div>
+        {e?.recorte && <Detalle r={e.recorte} desde={slug} ancho={2400} />}
+      </header>
+      <Fichero
+        piezas={piezas}
+        grupos={["mural", "categoria", "tema", "apunte"]}
+        unidad={["lámina", "láminas"]}
+        clase="piezas-laminas"
+        buscar="Busca una lámina…"
+      />
+    </>
+  )
+}
+
+export function Talleres(p: QuartzComponentProps) {
+  const slug = p.fileData.slug!
+  const fp = p.fileData.filePath!
+  const { antes, partes } = partir((p.tree as Root).children, "h2")
+  const es = escribas(p.allFiles)
+  const deTaller = murales(p.allFiles).filter((m) => m.tipoEvento === "Taller")
+  return (
+    <>
+      <div class="con-corro">
+        <Cabeza titulo={titulo(p)}>
+          {pintar(antes, fp)}
+          <p class="acciones">
+            <a class="boton" href={`${ir(slug, "contacto/index")}?para=taller`}>
+              Pide un taller
+            </a>
+          </p>
+        </Cabeza>
+        <Corro
+          signos={[
+            ["escuchar", "jade"],
+            ["taller", "ocre"],
+            ["reunion", "terracota"],
+            ["pensar", "tinta"],
+          ]}
+        />
+      </div>
+      {partes.map((x, i) => (
+        <section class="seccion taller-parte" id={x.id}>
+          <h2>{x.titulo}</h2>
+          <ul class={i === 0 ? "losetas" : "modos"}>
+            {puntos(x.nodos).map((q) => (
+              <li>
+                <Icono n={iconoPara(q.titulo)} />
+                <div>
+                  <h3>{q.titulo}</h3>
+                  <p>{pintar(q.nodos, fp)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {deTaller.length > 0 && (
+        <section class="siguientes">
+          <h2>{deTaller.length === 1 ? "Un taller registrado" : "Talleres registrados"}</h2>
+          <div>
+            {deTaller.map((m) => (
+              <Tarjeta m={m} es={es} desde={slug} />
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  )
+}
+
+/** Escribe el correo por ti: al enviar se abre tu programa de correo con todo llenado. */
+export function Contacto(p: QuartzComponentProps) {
+  const fp = p.fileData.filePath!
+  const { antes, partes } = partir((p.tree as Root).children, "h2")
+  const opciones = puntos(partes[0]?.nodos ?? [])
+  return (
+    <div class="contacto">
+      <Cabeza titulo={titulo(p)}>
+        {pintar(antes, fp)}
+        <ul class="contacto-directo">
+          <li>
+            <Icono n="carta" />
+            <a class="enlace" href={`mailto:${CORREO}`}>
+              {CORREO}
+            </a>
+          </li>
+          <li>
+            <Icono n="claridad" />
+            <a class="enlace" href={INSTAGRAM}>
+              Instagram
+            </a>
+          </li>
+        </ul>
+      </Cabeza>
+      <form class="cotiza" action={`mailto:${CORREO}`} method="post" enctype="text/plain">
+        <h2>{partes[0]?.titulo}</h2>
+        <fieldset>
+          <legend>¿Qué necesitas?</legend>
+          <div class="opciones">
+            {opciones.map((q, i) => (
+              <label>
+                <input
+                  type="radio"
+                  name="Para"
+                  value={q.titulo}
+                  data-para={clave(q.titulo).split("-").pop()}
+                  checked={i === 0}
+                />
+                <span>
+                  <Icono n={["registrar", "taller", "carta"][i % 3] as "carta"} />
+                  <strong>{q.titulo}</strong>
+                  <span>{pintar(q.nodos, fp)}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div class="campos">
+          <label>
+            Tu nombre
+            <input name="Nombre" autocomplete="name" required />
+          </label>
+          <label>
+            Organización <i>(opcional)</i>
+            <input name="Organización" autocomplete="organization" />
+          </label>
+          <label>
+            Fecha aproximada <i>(opcional)</i>
+            <input name="Fecha" placeholder="Por ejemplo, 12 y 13 de marzo" />
+          </label>
+          <label>
+            Lugar, o si es virtual <i>(opcional)</i>
+            <input name="Lugar" />
+          </label>
+          <label class="ancho">
+            Cuéntanos
+            <textarea name="Mensaje" rows={5} required />
+          </label>
+        </div>
+        <button type="submit" class="boton">
+          Escribir el correo
+        </button>
+        <p class="cotiza-nota">
+          Se abre tu correo con el mensaje listo para que lo revises y lo envíes. Este sitio no
+          guarda tus datos.
+        </p>
+      </form>
+    </div>
+  )
+}
+
+export const Prosa = (p: QuartzComponentProps) => (
+  <>
+    <Cabeza titulo={titulo(p)} />
+    <div class="seccion prosa">{cuerpo(p)}</div>
+  </>
+)
+
+export const NoEsta = (p: QuartzComponentProps) => {
+  const a = enlazador(p)
+  return (
+    <header class="pagina-cabeza no-esta">
+      <Sello id="calado-404" />
+      <h1>Esta hoja no está en el códice</h1>
+      <div class="entrada">
+        <p>La dirección cambió o nunca existió.</p>
+        <p class="acciones">
+          <a class="boton" href={a("murales/index")}>
+            Ir al archivo de murales
+          </a>
+          <a class="boton boton-linea" href={a("index")}>
+            Volver al inicio
+          </a>
+        </p>
+      </div>
+    </header>
+  )
+}

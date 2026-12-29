@@ -1,0 +1,12 @@
+.DS_Store
+node_modules
+public
+.quartz-cache
+.quartz/
+tsconfig.tsbuildinfo
+prof
+.obsidian
+.claude/
+Welcome.md
+# Nunca se publica: borradores, notas internas, respaldo de WordPress, originales
+private/

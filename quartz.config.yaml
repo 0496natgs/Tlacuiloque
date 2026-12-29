@@ -1,0 +1,109 @@
+# yaml-language-server: $schema=./quartz/plugins/quartz-plugins.schema.json
+#
+# El sitio se publica en baseUrl: tlacuiloque.com. Con cualquier otra dirección es una vista previa:
+# todas las páginas llevan «noindex» y Google no las muestra (Head.tsx).
+configuration:
+  pageTitle: Tlacuiloque
+  pageTitleSuffix: ""
+  enableSPA: false
+  enablePopovers: false
+  analytics: null
+  locale: es-ES
+  baseUrl: tlacuiloque.com
+  ignorePatterns:
+    - private
+    - templates
+    - .obsidian
+  theme:
+    fontOrigin: googleFonts
+    cdnCaching: true
+    typography:
+      header:
+        name: Sansita
+        weights: [700, 800]
+        includeItalic: true
+      body:
+        name: Open Sans
+        weights: [400, 600, 700]
+        includeItalic: true
+      code:
+        name: Roboto Slab
+        weights: [400, 600]
+    colors:
+      lightMode: &codice
+        light: "#ffffff"
+        lightgray: "#ede4d0"
+        gray: "#6d6455"
+        darkgray: "#2b261e"
+        dark: "#1a1712"
+        secondary: "#b23a2e"
+        tertiary: "#49a69c"
+        highlight: rgba(217, 164, 65, 0.18)
+        textHighlight: "#d9a44188"
+      darkMode: *codice
+plugins:
+  - source: "@quartz-community/created-modified-date"
+    enabled: true
+    options:
+      defaultDateType: modified
+      priority: [frontmatter, git, filesystem]
+    order: 10
+  - source: "@quartz-community/note-properties"
+    enabled: true
+    options:
+      includeAll: false
+      includedProperties: []
+      hidePropertiesView: true
+      delimiters: ---
+      language: yaml
+    order: 5
+  - source: "@quartz-community/obsidian-flavored-markdown"
+    enabled: true
+    options:
+      comments: true
+      highlight: true
+      wikilinks: true
+      callouts: true
+      mermaid: false
+      parseTags: false
+      enableYouTubeEmbed: true
+      enableVideoEmbed: true
+    order: 30
+  - source: "@quartz-community/github-flavored-markdown"
+    enabled: true
+    order: 40
+  - source: "@quartz-community/unlisted-pages"
+    enabled: true
+    options: {}
+    order: 45
+  - source: "@quartz-community/crawl-links"
+    enabled: true
+    options:
+      markdownLinkResolution: shortest
+    order: 60
+  - source: "@quartz-community/description"
+    enabled: true
+    order: 70
+  - source: "@quartz-community/remove-draft"
+    enabled: true
+  - source: "@quartz-community/alias-redirects"
+    enabled: true
+  - source: "@quartz-community/content-index"
+    enabled: true
+    options:
+      enableSiteMap: true
+      enableRSS: true
+  - source: "@quartz-community/cname"
+    enabled: false
+  - source: "@quartz-community/content-page"
+    enabled: true
+  - source: "@quartz-community/folder-page"
+    enabled: true
+layout:
+  byPageType:
+    "404":
+      template: tlacuiloque
+    content:
+      template: tlacuiloque
+    folder:
+      template: tlacuiloque
