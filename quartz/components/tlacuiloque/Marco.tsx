@@ -3,7 +3,7 @@ import { enlazador } from "./murales"
 import { Icono } from "./Icono"
 import { Sello } from "./Escriba"
 
-export const CORREO = "escribas@tlacuiloque.com"
+export const CORREO = "coordinacion@tlacuiloque.com"
 export const INSTAGRAM = "https://www.instagram.com/tlacuiloque/"
 const MENU: [string, string][] = [
   ["Murales", "murales/index"],

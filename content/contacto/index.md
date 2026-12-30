@@ -1,9 +1,10 @@
 ---
 title: Contacto
 description: Escríbenos para documentar tu evento o pedir un taller.
+whatsapp: "525540816300"
 ---
 
-Cuéntanos qué quieres registrar o aprender. Te respondemos por correo.
+Cuéntanos qué quieres registrar o aprender. Te respondemos por WhatsApp o por correo.
 
 ## Cotiza con nosotras
 

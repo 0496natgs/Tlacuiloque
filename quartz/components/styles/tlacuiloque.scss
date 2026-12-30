@@ -1558,27 +1558,6 @@ html:not(.js) .page .filtros {
   &.piezas-escribas {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  // Láminas completas, sin recortar: cada renglón se llena y todas quedan de la misma altura.
-  &.piezas-laminas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2rem 1.2rem;
-    & > li {
-      flex: var(--r) 1 calc(var(--r) * 17rem);
-      max-width: calc(var(--r) * 27rem);
-    }
-    .tarjeta-imagen {
-      aspect-ratio: var(--r);
-      background: var(--papel);
-      outline: 1px solid var(--amate-2);
-      outline-offset: -1px;
-    }
-    strong {
-      font-size: 1.2rem;
-      line-height: 1.2;
-      margin-top: 0.75rem;
-    }
-  }
   &.piezas-escribas > li:nth-child(3n + 2) {
     --color: var(--jade);
   }
@@ -1620,6 +1599,9 @@ html:not(.js) .page .filtros {
     width: 100%;
     text-align: left;
     cursor: zoom-in;
+  }
+  strong {
+    margin-top: 0.95rem;
   }
   small a {
     display: inline-block;
@@ -1943,6 +1925,41 @@ html:not(.js) .page .filtros {
     textarea {
       resize: vertical;
     }
+    // Todo el campo abre el calendario, no solo el icono.
+    input[type="date"] {
+      position: relative;
+      cursor: pointer;
+      &::-webkit-calendar-picker-indicator {
+        position: absolute;
+        inset: 0;
+        width: auto;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        background-position: calc(100% - 0.8rem) 50%;
+        background-size: 1.2rem;
+        cursor: pointer;
+      }
+    }
+    .aviso {
+      display: block;
+      margin-top: 0.5rem;
+      padding-left: 0.7rem;
+      border-left: 4px solid var(--jade);
+      color: var(--tinta-2);
+      font-weight: 400;
+      font-size: var(--t-chica);
+      line-height: 1.45;
+      &.pronto {
+        border-color: var(--terracota);
+        color: var(--tinta);
+      }
+    }
+  }
+  .envios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
   }
   .cotiza-nota {
     max-width: 34rem;
@@ -3056,6 +3073,13 @@ html:not(.js) .page .galeria .capitulos {
   padding: clamp(2.5rem, 5vw, 4.5rem) var(--orilla) 0;
   font-size: var(--h-seccion);
 }
+// Pocos murales: van sin filtros.
+.page .titulo-fichero + .piezas {
+  max-width: var(--ancho);
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 0 var(--orilla) clamp(3rem, 6vw, 6rem);
+}
 .page .tomos,
 .page .piezas.piezas-tomos {
   display: grid;
@@ -3276,10 +3300,6 @@ html.con-visor {
   .page .piezas.piezas-escribas,
   .page .fichero[data-vista="lista"] .piezas {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .page .piezas.piezas-laminas > li {
-    flex: 1 1 100%;
-    max-width: none;
   }
   .page .filtros {
     .filtros-rotulo {

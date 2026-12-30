@@ -58,6 +58,45 @@ export function Tarjeta({
   )
 }
 
+/** Lo que una persona dibujó en un mural, junto: abre el mural en su primera lámina. */
+export function TarjetaGrupo({
+  m,
+  ls,
+  href,
+  desde,
+}: {
+  m: Mural
+  /** solo las láminas de esa persona */
+  ls: Lamina[]
+  href: string
+  desde: FullSlug
+}) {
+  const l = ls.find((x) => x === m.portada) ?? ls[0]
+  return (
+    <a class="tarjeta tarjeta-grupo" href={href}>
+      <span class="tarjeta-imagen">
+        <img
+          src={src(desde, l, mediana(l))}
+          srcset={srcset(desde, l, 1200)}
+          sizes="(max-width: 700px) 92vw, 33vw"
+          width={l.w}
+          height={l.h}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <Eje de={m.eje} />
+      </span>
+      <span class="tarjeta-texto">
+        <strong>{m.titulo}</strong>
+        <small>
+          {[m.sinAnio ? "" : m.anio, `${ls.length} láminas`].filter(Boolean).join(" · ")}
+        </small>
+      </span>
+    </a>
+  )
+}
+
 /** Una lámina suelta en la página de quien la hizo: la imagen abre el visor, el mural lleva a su ficha. */
 export function TarjetaLamina({ l, m, desde }: { l: Lamina; m: Mural; desde: FullSlug }) {
   const nombre = l.titulo ?? m.titulo
@@ -75,6 +114,7 @@ export function TarjetaLamina({ l, m, desde }: { l: Lamina; m: Mural; desde: Ful
             loading="lazy"
             decoding="async"
           />
+          <Eje de={m.eje} />
         </span>
         <strong>{nombre}</strong>
       </button>

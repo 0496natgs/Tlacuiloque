@@ -27,6 +27,8 @@ for (const nota of notas) {
   if ("pendiente" in ficha) mal("lleva «pendiente»; esas notas van en private/Pendientes.md")
   if (/%%[\s\S]*?%%|<!--/.test(texto)) mal("lleva comentarios ocultos, que en GitHub sí se leen")
 
+  if (ficha.whatsapp && !/^\d{11,15}$/.test(String(ficha.whatsapp).replace(/\D/g, "")))
+    mal("«whatsapp» lleva la clave de país y solo números: 52 y los diez dígitos")
   if (/^cuadernos[/\\]/.test(nota) && !/index\.md$/.test(nota) && ficha.permiso !== "Público")
     mal(`permiso es «${ficha.permiso ?? "vacío"}»; falta el sí de quien lo dibujó`)
   if (!/^murales[/\\]/.test(nota) || /index\.md$/.test(nota)) continue

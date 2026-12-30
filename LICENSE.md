@@ -18,7 +18,7 @@ Incluye, entre otros, todo lo que está en:
 - `quartz/components/scripts/cuaderno.ts` y `quartz/components/scripts/tlacuiloque.inline.ts`
 - `quartz/components/styles/tlacuiloque.scss`
 
-Para usar una lámina o cualquier otro material, escribe a escribas@tlacuiloque.com.
+Para usar una lámina o cualquier otro material, escribe a coordinacion@tlacuiloque.com.
 
 ## Lo que es de otras personas
 

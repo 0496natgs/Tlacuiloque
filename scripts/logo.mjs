@@ -84,24 +84,21 @@ for (const [n, c] of Object.entries({
   guardar(`sello-chico-${n}`, svg(VISTA, sello(c, true)))
 }
 
-// Favicon: la cabeza del escriba con los colores de la imagen para compartir. En una pestaña mide
-// 16 o 32 px y el cuerpo entero no se lee.
-const deCabeza = (t) => (t.g === "cabeza" || t.g === "tocado") && !t.fino
-const cabeza = [
-  ...RELLENOS.map((r) => `<path fill="${COLOR[r.c]}" d="${r.d}"/>`),
-  `<g fill="${COLOR.tinta}">${SOLIDOS.filter(deCabeza)
-    .map((s) => camino(s.d))
-    .join("")}</g>`,
-  `<path fill="${COLOR[PLUMA.c]}" d="${PLUMA.d}"/>`,
-  `<g ${linea(COLOR.tinta, 7.5)}>${[...SOLIDOS, ...TRAZOS]
-    .filter(deCabeza)
+// Favicon: las manos que escriben, en un solo color. En una pestaña mide 16 o 32 px: ahí el cuerpo
+// entero no se lee y varios colores se confunden.
+const deLasManos = (t) => ["mano", "tabla", "brazo"].includes(t.g) && !t.fino
+const manos = [
+  `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="675" height="755"><rect width="675" height="755" fill="#fff"/>`,
+  `<g ${linea("#000", 12)}>${TRAZOS.filter(deLasManos)
     .map((t) => camino(t.d))
-    .join("")}</g>`,
-  `<g fill="${COLOR.ocre}" stroke="${COLOR.tinta}" stroke-width="7.5">${redondo}</g>`,
+    .join("")}</g><g ${linea("#000", 16)}>${camino(GLIFOS_CHICO)}</g></mask>`,
+  `<g fill="${COLOR.papel}" mask="url(#m)">${RELLENOS.map((r) => camino(r.d)).join("")}</g>`,
+  `<g fill="${COLOR.papel}" stroke="${COLOR.papel}" stroke-width="5" stroke-linejoin="round">${cerdas.join("")}</g>`,
+  `<g ${linea(COLOR.papel, 19)}>${camino(MANGO)}</g>`,
 ].join("")
 const favicon = svg(
   "0 0 320 320",
-  `<clipPath id="c"><rect width="320" height="320" rx="54"/></clipPath><g clip-path="url(#c)"><rect width="320" height="320" fill="${COLOR.papel}"/><g transform="translate(-422.7 -8) scale(1.18)">${cabeza}</g></g>`,
+  `<clipPath id="c"><rect width="320" height="320" rx="54"/></clipPath><g clip-path="url(#c)"><rect width="320" height="320" fill="${COLOR.terracota}"/><g transform="translate(-120 -345) scale(1.27)">${manos}</g></g>`,
 )
 guardar("favicon", favicon)
 await sharp(Buffer.from(favicon), { density: 300 })

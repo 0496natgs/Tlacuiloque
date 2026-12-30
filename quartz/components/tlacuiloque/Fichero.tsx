@@ -11,7 +11,6 @@ export const GRUPOS = {
   categoria: "Categorías",
   escriba: "Escribas",
   mural: "Murales",
-  autoria: "Autoría",
   tema: "Temas",
   apunte: "Apuntes",
 } as const
@@ -24,8 +23,6 @@ export interface Pieza {
   /** todo lo que la búsqueda debe encontrar */
   texto: string[]
   nodo: ComponentChild
-  /** ancho entre alto, para las cuadrículas que respetan la forma de cada lámina */
-  razon?: number
 }
 
 const contar = (valores: string[]) => {
@@ -184,7 +181,7 @@ export function Fichero({
                 data-pieza
                 data-anio={p.anios.join("|")}
                 data-texto={sinAcentos(p.texto.join(" "))}
-                style={`--i:${i}${p.razon ? `;--r:${p.razon.toFixed(3)}` : ""}`}
+                style={`--i:${i}`}
                 {...datos}
               >
                 {p.nodo}

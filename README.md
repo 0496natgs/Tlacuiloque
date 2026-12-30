@@ -25,6 +25,12 @@ node scripts/vista-previa.mjs
 
 Después abre <http://localhost:8090/>.
 
+## Contacto por WhatsApp
+
+El formulario de contacto abre WhatsApp si `content/contacto/index.md` tiene el número en `whatsapp`,
+con clave de país (`whatsapp: "52…"`). Si está vacío, solo ofrece correo. El número queda a la vista
+de cualquiera, en el sitio y en este repositorio.
+
 ## Seguridad
 
 Las páginas solo cargan archivos de este sitio: nada de Google ni de otros servicios. Lo pone
@@ -46,7 +52,7 @@ el sitio se vuelve una vista previa y pide a los buscadores que no lo muestren.
 ## Derechos
 
 Los murales, las ilustraciones, los textos, el logotipo y el diseño del sitio son de Tlacuiloque y de
-sus escribas: **todos los derechos reservados**. Para usarlos, escribe a escribas@tlacuiloque.com.
+sus escribas: **todos los derechos reservados**. Para usarlos, escribe a coordinacion@tlacuiloque.com.
 
 Quartz, el programa que construye el sitio, es de sus autores y tiene licencia MIT. El detalle está
 en [`LICENSE.md`](LICENSE.md).

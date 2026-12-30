@@ -15,7 +15,7 @@ import {
 } from "./murales"
 import { Cuaderno, TomoEnRepisa, haciaTomo, tomoDeMural } from "./Cuaderno"
 import { clave, partir, pintar, puntos, sinLista } from "./partes"
-import { Detalle, Tarjeta, TarjetaLamina, nombres, unir } from "./Tarjeta"
+import { Detalle, Tarjeta, TarjetaGrupo, TarjetaLamina, nombres } from "./Tarjeta"
 import { CORREO, INSTAGRAM } from "./Marco"
 import { Fichero, Pieza } from "./Fichero"
 import { Icono, iconoPara } from "./Icono"
@@ -149,45 +149,40 @@ export function EscribaPage(p: QuartzComponentProps) {
   const es = escribas(p.allFiles)
   const e = es.find((x) => x.slug === slug)
   const id = enlace(slug)
-  const piezas: Pieza[] = murales(p.allFiles)
-    .filter((m) => m.escribas.includes(id))
-    .flatMap((m) =>
-      m.laminas
-        // las que vienen de otro mural ya cuentan en el suyo
-        .filter((l) => l.escriba === id && m.slug.endsWith(`/${l.mural}`))
-        .map((l) => {
-          const d = deMural(m, es)
-          return {
-            ...d,
-            texto: [l.titulo ?? "", ...d.texto],
-            razon: l.w / l.h,
-            nodo: <TarjetaLamina l={l} m={m} desde={slug} />,
-          }
-        }),
-    )
-  // En la repisa: los cuadernos propios y, de cada mural del colectivo, las páginas que dibujó.
-  const propios = cuadernos(p.allFiles).filter((c) => c.escribas.includes(id))
-  const tomo = (m: Mural, propio: boolean): Pieza => {
-    const firma = unir(nombres(m, es).map((n) => n.split(" ")[0]))
-    const t = tomoDeMural(m, propio ? (e?.nombre ?? "") : firma, propio ? undefined : id)
+  // Por mural, como en el archivo. Si de un mural solo hizo una lámina, va suelta y abre el visor.
+  const piezas: Pieza[] = murales(p.allFiles).flatMap((m) => {
+    // las que vienen de otro mural ya cuentan en el suyo
+    const ls = m.laminas.filter((l) => l.escriba === id && m.slug.endsWith(`/${l.mural}`))
+    if (!ls.length) return []
+    const d = deMural(m, es)
     return {
-      ...deMural(m, es),
-      en: {
-        autoria: [propio ? "Individual" : "Con el colectivo"],
-        tema: m.eje ? [m.eje] : m.temas,
-        categoria: m.tipoEvento ? [m.tipoEvento] : [],
-      },
-      nodo: <TomoEnRepisa t={t} desde={slug} href={haciaTomo(slug, m, propio ? undefined : id)} />,
+      ...d,
+      texto: [...ls.map((l) => l.titulo ?? ""), ...d.texto],
+      nodo:
+        ls.length === 1 ? (
+          <TarjetaLamina l={ls[0]} m={m} desde={slug} />
+        ) : (
+          <TarjetaGrupo m={m} ls={ls} desde={slug} href={haciaTomo(slug, m, id)} />
+        ),
     }
-  }
-  const tomos = [
-    ...propios.map((c) => ({ m: c, propio: true })),
-    ...murales(p.allFiles)
-      .filter((m) => m.laminas.length > 1 && m.laminas.some((l) => l.escriba === id))
-      .map((m) => ({ m, propio: false })),
-  ]
-    .sort((a, b) => (b.m.fecha?.getTime() ?? 0) - (a.m.fecha?.getTime() ?? 0))
-    .map(({ m, propio }) => tomo(m, propio))
+  })
+  // El portafolio: cuadernos individuales, aparte del trabajo del colectivo.
+  const tomos: Pieza[] = cuadernos(p.allFiles)
+    .filter((c) => c.escribas.includes(id))
+    .map((c) => {
+      const d = deMural(c, es)
+      return {
+        ...d,
+        en: { tema: d.en.tema, categoria: d.en.categoria },
+        nodo: (
+          <TomoEnRepisa
+            t={tomoDeMural(c, e?.nombre ?? "")}
+            desde={slug}
+            href={haciaTomo(slug, c)}
+          />
+        ),
+      }
+    })
   const parrafos = cuerpo(p)
   return (
     <>
@@ -219,14 +214,12 @@ export function EscribaPage(p: QuartzComponentProps) {
       </header>
       {tomos.length > 0 && (
         <section class="repisa" id="cuadernos">
-          <h2>{propios.length > 0 ? "Portafolio" : "Cuadernos y series"}</h2>
-          {propios.length > 0 && (
-            <p>Lo individual son apuntes de {e?.nombre}, aparte del trabajo del colectivo.</p>
-          )}
+          <h2>Portafolio</h2>
+          <p>Apuntes individuales de {e?.nombre}, aparte del trabajo del colectivo.</p>
           {tomos.length > 8 ? (
             <Fichero
               piezas={tomos}
-              grupos={["autoria", "tema", "categoria"]}
+              grupos={["tema", "categoria"]}
               unidad={["cuaderno", "cuadernos"]}
               clase="piezas-tomos"
               buscar="Busca un cuaderno…"
@@ -242,15 +235,23 @@ export function EscribaPage(p: QuartzComponentProps) {
         </section>
       )}
       <h2 class="titulo-fichero" id="laminas">
-        Todas las láminas
+        Láminas por mural
       </h2>
-      <Fichero
-        piezas={piezas}
-        grupos={["mural", "categoria", "tema", "apunte"]}
-        unidad={["lámina", "láminas"]}
-        clase="piezas-laminas"
-        buscar="Busca una lámina…"
-      />
+      {piezas.length > 3 ? (
+        <Fichero
+          piezas={piezas}
+          grupos={["categoria", "tema", "apunte"]}
+          unidad={["mural", "murales"]}
+          clase="piezas-murales"
+          buscar="Busca un mural, un tema…"
+        />
+      ) : (
+        <ul class="piezas piezas-murales">
+          {piezas.map((x) => (
+            <li>{x.nodo}</li>
+          ))}
+        </ul>
+      )}
     </>
   )
 }
@@ -367,16 +368,28 @@ export function Talleres(p: QuartzComponentProps) {
   )
 }
 
-/** Escribe el correo por ti: al enviar se abre tu programa de correo con todo llenado. */
+/**
+ * Escribe el mensaje por ti: al enviar se abre WhatsApp, o tu programa de correo, con todo llenado.
+ * El número va en `whatsapp`, en content/contacto/index.md, con clave de país; sin él, solo hay correo.
+ */
 export function Contacto(p: QuartzComponentProps) {
   const fp = p.fileData.filePath!
   const { antes, partes } = partir((p.tree as Root).children, "h2")
   const opciones = puntos(partes[0]?.nodos ?? [])
+  const whatsapp = String(p.fileData.frontmatter?.whatsapp ?? "").replace(/\D/g, "")
   return (
     <div class="contacto">
       <Cabeza titulo={titulo(p)}>
         {pintar(antes, fp)}
         <ul class="contacto-directo">
+          {whatsapp && (
+            <li>
+              <Icono n="escuchar" />
+              <a class="enlace" href={`https://wa.me/${whatsapp}`}>
+                WhatsApp
+              </a>
+            </li>
+          )}
           <li>
             <Icono n="carta" />
             <a class="enlace" href={`mailto:${CORREO}`}>
@@ -424,8 +437,12 @@ export function Contacto(p: QuartzComponentProps) {
             <input name="Organización" autocomplete="organization" />
           </label>
           <label>
-            Fecha aproximada <i>(opcional)</i>
-            <input name="Fecha" placeholder="Por ejemplo, 12 y 13 de marzo" />
+            Fecha <i>(opcional)</i>
+            <input type="date" name="Fecha" aria-describedby="aviso-fecha" />
+            <small class="aviso" id="aviso-fecha" role="status">
+              Lo ideal es avisarnos con 15 días de anticipación. Si dura varios días, pon el
+              primero.
+            </small>
           </label>
           <label>
             Lugar, o si es virtual <i>(opcional)</i>
@@ -436,12 +453,19 @@ export function Contacto(p: QuartzComponentProps) {
             <textarea name="Mensaje" rows={5} required />
           </label>
         </div>
-        <button type="submit" class="boton">
-          Escribir el correo
-        </button>
+        <div class="envios">
+          {whatsapp && (
+            <button type="submit" class="boton" data-whatsapp={whatsapp}>
+              Enviar por WhatsApp
+            </button>
+          )}
+          <button type="submit" class={whatsapp ? "boton boton-linea" : "boton"}>
+            {whatsapp ? "Prefiero correo" : "Escribir el correo"}
+          </button>
+        </div>
         <p class="cotiza-nota">
-          Se abre tu correo con el mensaje listo para que lo revises y lo envíes. Este sitio no
-          guarda tus datos.
+          Se abre {whatsapp ? "WhatsApp o tu correo" : "tu correo"} con el mensaje listo para que lo
+          revises y lo envíes. Este sitio no guarda tus datos.
         </p>
       </form>
     </div>

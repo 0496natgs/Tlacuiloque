@@ -253,7 +253,7 @@ function iniciar() {
     })
   }
 
-  // ── Contacto: arma el correo y lo abre en el programa de correo de cada quien ────────────────
+  // ── Contacto: arma el mensaje y lo abre en WhatsApp o en el correo de cada quien ─────────────
   const cotiza = document.querySelector<HTMLFormElement>(".cotiza")
   if (cotiza) {
     const para = new URLSearchParams(location.search).get("para") ?? ""
@@ -261,13 +261,51 @@ function iniciar() {
       (n) => n.dataset.para === para,
     )
     if (opcion) opcion.checked = true
+
+    // La fecha: desde hoy, y con aviso si falta poco.
+    const fecha = cotiza.querySelector<HTMLInputElement>('input[type="date"]')!
+    const aviso = cotiza.querySelector<HTMLElement>(".aviso")!
+    const deSiempre = aviso.textContent
+    const hoy = new Date()
+    const iso = (f: Date) =>
+      [f.getFullYear(), f.getMonth() + 1, f.getDate()]
+        .map((n) => String(n).padStart(2, "0"))
+        .join("-")
+    const dia = (v: string) => new Date(`${v}T12:00:00`)
+    fecha.min = iso(hoy)
+    const avisar = () => {
+      const faltan = fecha.value
+        ? Math.round((+dia(fecha.value) - +dia(iso(hoy))) / 864e5)
+        : Infinity
+      const pronto = faltan >= 0 && faltan < 15
+      aviso.classList.toggle("pronto", pronto)
+      aviso.textContent = pronto
+        ? `${faltan === 0 ? "Es hoy" : faltan === 1 ? "Falta 1 día" : `Faltan ${faltan} días`}. Lo ideal son 15, pero escríbenos y vemos si es posible.`
+        : deSiempre
+    }
+    fecha.addEventListener("input", avisar)
+    avisar()
+
     cotiza.addEventListener("submit", (e) => {
       e.preventDefault()
-      const d = [...new FormData(cotiza).entries()].map(([k, v]) => [k, String(v).trim()])
+      const d = [...new FormData(cotiza).entries()].map(([k, v]) => {
+        const valor = String(v).trim()
+        return [
+          k,
+          k === "Fecha" && valor
+            ? dia(valor).toLocaleDateString("es-MX", { dateStyle: "full" })
+            : valor,
+        ]
+      })
       const campo = (k: string) => d.find(([n]) => n === k)?.[1] ?? ""
       const asunto = [campo("Para"), campo("Organización") || campo("Nombre")].join(" · ")
       const lineas = d.filter(([k, v]) => v && k !== "Mensaje").map(([k, v]) => `${k}: ${v}`)
       const cuerpo = `${campo("Mensaje")}\n\n${lineas.join("\n")}`
+      const numero = (e.submitter as HTMLElement | null)?.dataset.whatsapp
+      if (numero) {
+        open(`https://wa.me/${numero}?text=${encodeURIComponent(cuerpo)}`, "_blank", "noopener")
+        return
+      }
       location.href = `${cotiza.action.split("?")[0]}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`
     })
   }
