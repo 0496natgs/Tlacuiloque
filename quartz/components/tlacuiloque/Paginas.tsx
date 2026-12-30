@@ -2,6 +2,7 @@ import { Root } from "hast"
 import { QuartzComponentProps } from "../types"
 import {
   Escriba,
+  Lamina,
   Mural,
   cuadernos,
   enlace,
@@ -149,22 +150,21 @@ export function EscribaPage(p: QuartzComponentProps) {
   const es = escribas(p.allFiles)
   const e = es.find((x) => x.slug === slug)
   const id = enlace(slug)
-  // Por mural, como en el archivo. Si de un mural solo hizo una lámina, va suelta y abre el visor.
+  // Por mural, como en el archivo. Van sueltas, y abren el visor, si de un mural solo hizo una lámina
+  // o si el mural reúne trabajos aparte (`sueltas: true` en su ficha).
   const piezas: Pieza[] = murales(p.allFiles).flatMap((m) => {
     // las que vienen de otro mural ya cuentan en el suyo
     const ls = m.laminas.filter((l) => l.escriba === id && m.slug.endsWith(`/${l.mural}`))
     if (!ls.length) return []
     const d = deMural(m, es)
-    return {
+    const pieza = (suyas: Lamina[], nodo: Pieza["nodo"]): Pieza => ({
       ...d,
-      texto: [...ls.map((l) => l.titulo ?? ""), ...d.texto],
-      nodo:
-        ls.length === 1 ? (
-          <TarjetaLamina l={ls[0]} m={m} desde={slug} />
-        ) : (
-          <TarjetaGrupo m={m} ls={ls} desde={slug} href={haciaTomo(slug, m, id)} />
-        ),
-    }
+      texto: [...suyas.map((l) => l.titulo ?? ""), ...d.texto],
+      nodo,
+    })
+    return m.sueltas || ls.length === 1
+      ? ls.map((l) => pieza([l], <TarjetaLamina l={l} m={m} desde={slug} />))
+      : [pieza(ls, <TarjetaGrupo m={m} ls={ls} desde={slug} href={haciaTomo(slug, m, id)} />)]
   })
   // El portafolio: cuadernos individuales, aparte del trabajo del colectivo.
   const tomos: Pieza[] = cuadernos(p.allFiles)
@@ -237,21 +237,13 @@ export function EscribaPage(p: QuartzComponentProps) {
       <h2 class="titulo-fichero" id="laminas">
         Láminas por mural
       </h2>
-      {piezas.length > 3 ? (
-        <Fichero
-          piezas={piezas}
-          grupos={["categoria", "tema", "apunte"]}
-          unidad={["mural", "murales"]}
-          clase="piezas-murales"
-          buscar="Busca un mural, un tema…"
-        />
-      ) : (
-        <ul class="piezas piezas-murales">
-          {piezas.map((x) => (
-            <li>{x.nodo}</li>
-          ))}
-        </ul>
-      )}
+      <Fichero
+        piezas={piezas}
+        grupos={["categoria", "tema", "apunte"]}
+        unidad={["pieza", "piezas"]}
+        clase="piezas-murales"
+        buscar="Busca un mural, un tema…"
+      />
     </>
   )
 }

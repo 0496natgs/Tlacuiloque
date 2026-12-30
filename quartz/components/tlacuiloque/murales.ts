@@ -56,6 +56,8 @@ export interface Mural {
   /** qué parte del dibujo se ve en la tapa: "50% 30%" */
   tapaFoco?: string
   forma: "cuaderno" | "galeria"
+  /** son trabajos aparte, reunidos por tema: en la página de quien los hizo va cada uno solo */
+  sueltas: boolean
   /** reúne láminas de varias fechas: no lleva año en la tapa */
   sinAnio: boolean
   /** solo en cuadernos: dónde se publicó antes */
@@ -162,6 +164,7 @@ export function leerMural(f: QuartzPluginData): Mural {
     tapa: texto(fm.tapa),
     tapaFunde: fm.tapa_funde === true,
     tapaFoco: texto(fm.tapa_foco),
+    sueltas: fm.sueltas === true,
     sinAnio: /varias/i.test(texto(fm.fecha_texto) ?? ""),
     // No todo es un cuaderno: se hojea lo que tiene muchas páginas; lo demás es una galería.
     forma:

@@ -18,6 +18,7 @@ apuntes:
   - Difusión cultural
 formato: "Digital, 4 láminas"
 permiso: Público
+sueltas: true
 imagen: "[[content/imagenes/murales/contar-en-casa/alba-01-1200.webp]]"
 alt: "Lámina morada llena de personajes de cuento, libros abiertos, una luna y globos de voz de la FILIJ."
 tapa: "#2b177a"
