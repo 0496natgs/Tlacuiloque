@@ -10,9 +10,10 @@ on:
 # Nadie recibe permisos de más: cada paso pide abajo solo lo que necesita.
 permissions: {}
 
+# Lo más nuevo reemplaza a lo que siga esperando: así una publicación atorada no detiene a las demás.
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 # Las herramientas van fijas por su huella, no por su nombre: si alguien altera una versión, aquí no
 # entra. Dependabot propone las nuevas cada mes.
