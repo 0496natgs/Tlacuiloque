@@ -56,7 +56,7 @@ export interface Mural {
   /** qué parte del dibujo se ve en la tapa: "50% 30%" */
   tapaFoco?: string
   forma: "cuaderno" | "galeria"
-  /** son trabajos aparte, reunidos por tema: en la página de quien los hizo va cada uno solo */
+  /** son trabajos aparte, reunidos por tema: en Murales y en la página de quien los hizo va cada uno solo */
   sueltas: boolean
   /** reúne láminas de varias fechas: no lleva año en la tapa */
   sinAnio: boolean

@@ -222,7 +222,8 @@ export const tomoDeMural = (m: Mural, firma: string, solo?: string): Tomo => ({
 
 /**
  * En la repisa. Un cuaderno tiene canto y su tapa se entreabre al pasar el cursor; un grupo corto es
- * una lámina suelta: así se sabe de antemano qué se va a abrir.
+ * una lámina suelta: así se sabe de antemano qué se va a abrir. En la vista de lista de un fichero la
+ * tapa es muy chica para leerse, y el título va a un lado.
  */
 export const TomoEnRepisa = ({ t, href, desde }: { t: Tomo; href: string; desde: FullSlug }) => {
   const dentro = t.laminas.find((l) => l !== t.foto) ?? t.foto
@@ -241,8 +242,10 @@ export const TomoEnRepisa = ({ t, href, desde }: { t: Tomo; href: string; desde:
         <Tapa t={t} desde={desde} />
       </span>
       <span class="tomo-pie">
+        <strong>{t.titulo}</strong>
         <Eje de={t.eje} />
         <small>
+          <span>{[t.anio, t.firma].filter(Boolean).join(" · ")} · </span>
           {t.laminas.length} {t.laminas.length === 1 ? "lámina" : "láminas"}
         </small>
       </span>

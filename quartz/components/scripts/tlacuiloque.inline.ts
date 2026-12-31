@@ -40,7 +40,7 @@ function fichero(f: HTMLElement) {
     const visibles = piezas.filter((p) => pasa(p))
     piezas.forEach((p) => (p.hidden = !visibles.includes(p)))
     cabezas.forEach((c) => {
-      const n = visibles.filter((p) => tiene(p, "anio", c.dataset.cabeza)).length
+      const n = visibles.filter((p) => tiene(p, c.dataset.separa!, c.dataset.cabeza)).length
       c.hidden = n === 0
       c.querySelector("span")!.textContent = String(n)
     })

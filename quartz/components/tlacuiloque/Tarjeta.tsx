@@ -97,8 +97,19 @@ export function TarjetaGrupo({
   )
 }
 
-/** Una lámina suelta en la página de quien la hizo: la imagen abre el visor, el mural lleva a su ficha. */
-export function TarjetaLamina({ l, m, desde }: { l: Lamina; m: Mural; desde: FullSlug }) {
+/** Una lámina suelta: la imagen abre el visor, el mural lleva a su ficha. */
+export function TarjetaLamina({
+  l,
+  m,
+  desde,
+  autor,
+}: {
+  l: Lamina
+  m: Mural
+  desde: FullSlug
+  /** quién la hizo, si no se sabe por la página */
+  autor?: string
+}) {
   const nombre = l.titulo ?? m.titulo
   return (
     <div class="tarjeta tarjeta-lamina">
@@ -120,7 +131,7 @@ export function TarjetaLamina({ l, m, desde }: { l: Lamina; m: Mural; desde: Ful
       </button>
       <small>
         <a href={ir(desde, m.slug)}>{m.titulo}</a>
-        {m.anio && ` · ${m.anio}`}
+        {[m.anio, autor].filter(Boolean).map((x) => ` · ${x}`)}
       </small>
     </div>
   )

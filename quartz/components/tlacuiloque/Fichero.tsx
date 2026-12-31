@@ -13,6 +13,7 @@ export const GRUPOS = {
   mural: "Murales",
   tema: "Temas",
   apunte: "Apuntes",
+  formato: "Formatos",
 } as const
 export type Grupo = keyof typeof GRUPOS
 
@@ -24,6 +25,9 @@ export interface Pieza {
   texto: string[]
   nodo: ComponentChild
 }
+
+/** En qué orden van las piezas de Murales y de cada escriba: siempre el mismo. */
+export const FORMATOS = ["Cuadernos", "Láminas sueltas", "Series"] as const
 
 const contar = (valores: string[]) => {
   const m = new Map<string, number>()
@@ -41,7 +45,7 @@ export function Fichero({
   grupos,
   unidad,
   clase,
-  porAnio = true,
+  separa,
   buscar,
   prefijo = "",
 }: {
@@ -50,8 +54,8 @@ export function Fichero({
   /** singular y plural de lo que se cuenta: ["mural", "murales"] */
   unidad: [string, string]
   clase: string
-  /** en la vista de lista, separa las piezas por año */
-  porAnio?: boolean
+  /** pone un título cada vez que cambia: por año (solo en la vista de lista) o por formato */
+  separa?: "anio" | "formato"
   buscar: string
   /** distingue a un fichero de otro en la misma página */
   prefijo?: string
@@ -60,7 +64,8 @@ export function Fichero({
     .map((g) => ({ g, valores: contar(piezas.flatMap((p) => p.en[g] ?? [])) }))
     .filter((x) => x.valores.length > 0)
   const anios = contar(piezas.flatMap((p) => p.anios)).sort((a, b) => b[0].localeCompare(a[0]))
-  let ultimo = ""
+  const seccion = (p: Pieza) => (separa === "anio" ? p.anios[0] : p.en.formato?.[0]) ?? ""
+  let ultimo: string | undefined
 
   return (
     <section
@@ -163,18 +168,22 @@ export function Fichero({
 
       <ul class={`piezas ${clase}`}>
         {piezas.map((p, i) => {
-          const anio = p.anios[0] ?? ""
-          const cabeza = porAnio && anio !== ultimo
-          ultimo = anio
+          const s = seccion(p)
+          const cabeza = separa && s !== ultimo
+          ultimo = s
           const datos = Object.fromEntries(
             grupos.map((g) => [`data-${g}`, (p.en[g] ?? []).map(clave).join("|")]),
           )
           return (
             <>
               {cabeza && (
-                <li class="piezas-anio" data-cabeza={anio}>
-                  <h2>{anio || "Sin fecha"}</h2>
-                  <span>{piezas.filter((x) => (x.anios[0] ?? "") === anio).length}</span>
+                <li
+                  class={`piezas-cabeza piezas-${separa}`}
+                  data-separa={separa}
+                  data-cabeza={separa === "anio" ? s : clave(s)}
+                >
+                  <h2>{s || "Sin fecha"}</h2>
+                  <span>{piezas.filter((x) => seccion(x) === s).length}</span>
                 </li>
               )}
               <li

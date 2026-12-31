@@ -29,7 +29,7 @@ registro → Registro en vivo · Síntesis posterior · Mural colaborativo con p
 tipo_evento → Foro o congreso · Taller · Asamblea comunitaria · Reunión de planeación · Clase · Proyecto propio del colectivo
 apuntes → En vivo · Eventos y conferencias · Documentación de procesos · Investigación · Difusión cultural · Salud · Lucha y resistencia
 permiso → Público · Portafolio · Interno (solo «Público» puede vivir en content/; lo demás, en private/)
-sueltas → true si son trabajos aparte reunidos por tema: en la página de quien los hizo, cada lámina va sola
+sueltas → true si son trabajos aparte reunidos por tema: en Murales y en la página de quien los hizo, cada lámina va sola
 Lo que falte confirmar se anota en private/Pendientes.md, nunca aquí.
 Borra este bloque antes de publicar.
 %%

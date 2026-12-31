@@ -16,9 +16,9 @@ import {
 } from "./murales"
 import { Cuaderno, TomoEnRepisa, haciaTomo, tomoDeMural } from "./Cuaderno"
 import { clave, partir, pintar, puntos, sinLista } from "./partes"
-import { Detalle, Tarjeta, TarjetaGrupo, TarjetaLamina, nombres } from "./Tarjeta"
+import { Detalle, Tarjeta, TarjetaGrupo, TarjetaLamina, nombres, unir } from "./Tarjeta"
 import { CORREO, INSTAGRAM } from "./Marco"
-import { Fichero, Pieza } from "./Fichero"
+import { FORMATOS, Fichero, Pieza } from "./Fichero"
 import { Icono, iconoPara } from "./Icono"
 import { Corro } from "./Corro"
 import { Sello } from "./Escriba"
@@ -53,24 +53,71 @@ const deMural = (m: Mural, es: Escriba[]) => ({
   ) as string[],
 })
 
-export function Archivo(p: QuartzComponentProps) {
-  const es = escribas(p.allFiles)
-  const piezas: Pieza[] = murales(p.allFiles).map((m, i) => {
+/**
+ * Las piezas de Murales y las de cada escriba (`de`), siempre en el mismo orden: primero los cuadernos
+ * que se hojean, luego las láminas sueltas y al final las series, que son demasiado cortas para un
+ * cuaderno. Todas pasan por los mismos filtros.
+ */
+function piezasDe(p: QuartzComponentProps, es: Escriba[], de?: string): Pieza[] {
+  const desde = p.fileData.slug!
+  const nombre = (id: string) => es.find((e) => e.id === id)?.nombre
+  const piezas = murales(p.allFiles).flatMap((m) => {
+    // De una persona, solo lo suyo; las láminas que vienen de otro mural ya cuentan en el suyo.
+    const ls = de
+      ? m.laminas.filter((l) => l.escriba === de && m.slug.endsWith(`/${l.mural}`))
+      : m.laminas
+    if (!ls.length) return []
     const d = deMural(m, es)
-    return {
+    const pieza = (
+      formato: (typeof FORMATOS)[number],
+      nodo: Pieza["nodo"],
+      suyas: Lamina[] = ls,
+    ): Pieza => ({
       ...d,
-      texto: d.texto.concat(m.laminas.map((l) => l.titulo ?? "")),
-      nodo: <Tarjeta m={m} es={es} desde={p.fileData.slug!} pronto={i < 3} tipo />,
+      en: { ...d.en, formato: [formato] },
+      texto: [...suyas.map((l) => l.titulo ?? ""), ...d.texto],
+      nodo,
+    })
+    // Trabajos aparte (`sueltas: true` en la ficha), o la única lámina de alguien en un mural.
+    if (m.sueltas || (de && ls.length === 1))
+      return ls.map((l) =>
+        pieza(
+          "Láminas sueltas",
+          <TarjetaLamina l={l} m={m} desde={desde} autor={de ? undefined : nombre(l.escriba)} />,
+          [l],
+        ),
+      )
+    if (ls.length === 1)
+      return pieza("Láminas sueltas", <Tarjeta m={m} es={es} desde={desde} tipo />)
+    if (m.forma === "cuaderno") {
+      const firma = unir(nombres(m, es).map((n) => n.split(" ")[0]))
+      return pieza(
+        "Cuadernos",
+        <TomoEnRepisa t={tomoDeMural(m, firma, de)} desde={desde} href={haciaTomo(desde, m, de)} />,
+      )
     }
+    return pieza(
+      "Series",
+      de ? (
+        <TarjetaGrupo m={m} ls={ls} desde={desde} href={haciaTomo(desde, m, de)} />
+      ) : (
+        <Tarjeta m={m} es={es} desde={desde} tipo />
+      ),
+    )
   })
+  return FORMATOS.flatMap((f) => piezas.filter((x) => x.en.formato?.[0] === f))
+}
+
+export function Archivo(p: QuartzComponentProps) {
   return (
     <>
       <Cabeza titulo={titulo(p)}>{cuerpo(p)}</Cabeza>
       <Fichero
-        piezas={piezas}
-        grupos={["categoria", "escriba", "tema", "apunte"]}
-        unidad={["mural", "murales"]}
+        piezas={piezasDe(p, escribas(p.allFiles))}
+        grupos={["categoria", "escriba", "tema", "apunte", "formato"]}
+        unidad={["pieza", "piezas"]}
         clase="piezas-murales"
+        separa="formato"
         buscar="Busca un mural, un tema…"
       />
     </>
@@ -119,7 +166,6 @@ export function Escribas(p: QuartzComponentProps) {
         grupos={["apunte", "categoria", "tema", "mural"]}
         unidad={["escriba", "escribas"]}
         clase="piezas-escribas"
-        porAnio={false}
         buscar="Busca un nombre, un estilo…"
       />
       {partes.map((x) => (
@@ -150,22 +196,6 @@ export function EscribaPage(p: QuartzComponentProps) {
   const es = escribas(p.allFiles)
   const e = es.find((x) => x.slug === slug)
   const id = enlace(slug)
-  // Por mural, como en el archivo. Van sueltas, y abren el visor, si de un mural solo hizo una lámina
-  // o si el mural reúne trabajos aparte (`sueltas: true` en su ficha).
-  const piezas: Pieza[] = murales(p.allFiles).flatMap((m) => {
-    // las que vienen de otro mural ya cuentan en el suyo
-    const ls = m.laminas.filter((l) => l.escriba === id && m.slug.endsWith(`/${l.mural}`))
-    if (!ls.length) return []
-    const d = deMural(m, es)
-    const pieza = (suyas: Lamina[], nodo: Pieza["nodo"]): Pieza => ({
-      ...d,
-      texto: [...suyas.map((l) => l.titulo ?? ""), ...d.texto],
-      nodo,
-    })
-    return m.sueltas || ls.length === 1
-      ? ls.map((l) => pieza([l], <TarjetaLamina l={l} m={m} desde={slug} />))
-      : [pieza(ls, <TarjetaGrupo m={m} ls={ls} desde={slug} href={haciaTomo(slug, m, id)} />)]
-  })
   // El portafolio: cuadernos individuales, aparte del trabajo del colectivo.
   const tomos: Pieza[] = cuadernos(p.allFiles)
     .filter((c) => c.escribas.includes(id))
@@ -222,6 +252,7 @@ export function EscribaPage(p: QuartzComponentProps) {
               grupos={["tema", "categoria"]}
               unidad={["cuaderno", "cuadernos"]}
               clase="piezas-tomos"
+              separa="anio"
               buscar="Busca un cuaderno…"
               prefijo="c-"
             />
@@ -235,13 +266,14 @@ export function EscribaPage(p: QuartzComponentProps) {
         </section>
       )}
       <h2 class="titulo-fichero" id="laminas">
-        Láminas por mural
+        Cuadernos y láminas
       </h2>
       <Fichero
-        piezas={piezas}
-        grupos={["categoria", "tema", "apunte"]}
+        piezas={piezasDe(p, es, id)}
+        grupos={["categoria", "tema", "apunte", "formato"]}
         unidad={["pieza", "piezas"]}
         clase="piezas-murales"
+        separa="formato"
         buscar="Busca un mural, un tema…"
       />
     </>

@@ -1554,15 +1554,43 @@ html:not(.js) .page .filtros {
   position: relative;
   display: grid;
   gap: 2.6rem 1.6rem;
-  &.piezas-murales,
   &.piezas-escribas {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  // Doce columnas: las tapas van de cuatro en cuatro y las láminas de tres en tres.
+  &.piezas-murales {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    & > li[data-pieza] {
+      grid-column: span 4;
+    }
+    & > li[data-formato="cuadernos"] {
+      grid-column: span 3;
+    }
   }
   &.piezas-escribas > li:nth-child(3n + 2) {
     --color: var(--jade);
   }
   &.piezas-escribas > li:nth-child(3n) {
     --color: var(--ocre);
+  }
+  .piezas-cabeza {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: 0.8rem;
+    max-width: none;
+    margin-top: 2rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 2px solid var(--tinta);
+    font-family: var(--ficha);
+    color: var(--tinta-2);
+    &:first-child {
+      margin-top: 0;
+    }
+    h2 {
+      font-size: var(--h-sub);
+      color: var(--tinta);
+    }
   }
   .piezas-anio {
     display: none;
@@ -1645,30 +1673,16 @@ html:not(.js) .page .filtros {
   }
 }
 
-// La misma lista, como renglones agrupados por año.
+// La misma lista, como renglones.
 .page .fichero[data-vista="lista"] .piezas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 2.6rem;
   .piezas-anio {
-    grid-column: 1 / -1;
     display: flex;
-    align-items: baseline;
-    gap: 0.8rem;
-    margin-top: 2rem;
-    padding-bottom: 0.6rem;
-    border-bottom: 2px solid var(--tinta);
-    font-family: var(--ficha);
-    color: var(--tinta-2);
-    &:first-child {
-      margin-top: 0;
-    }
-    h2 {
-      font-size: var(--h-sub);
-      color: var(--tinta);
-    }
   }
   & > li[data-pieza] {
+    grid-column: auto;
     max-width: none;
     padding: 0.9rem 0;
     border-bottom: 1px solid var(--amate-2);
@@ -1713,6 +1727,42 @@ html:not(.js) .page .filtros {
     }
     strong {
       padding-bottom: 1.7rem;
+    }
+  }
+  .tomo {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+  }
+  .tomo-cuerpo {
+    flex: none;
+    width: 4.4rem;
+    margin-right: 1.1rem;
+  }
+  .tomo .tapa {
+    padding: 0 0 0 8cqw;
+  }
+  .tomo .tapa-foto {
+    margin: 0;
+  }
+  .tapa-texto,
+  .tomo-pie .eje {
+    display: none;
+  }
+  .tomo-pie {
+    display: block;
+    margin: 0;
+    strong {
+      display: block;
+      font-family: var(--titulo);
+      font-weight: 800;
+      line-height: 1.12;
+    }
+    small {
+      display: block;
+    }
+    small span {
+      display: inline;
     }
   }
 }
@@ -2621,6 +2671,15 @@ html:not(.js) .page .filtros {
     object-position: 50% 0;
   }
 }
+// En el teléfono las tapas son angostas: menos margen, para que no se corte una palabra larga.
+@container (max-width: 11rem) {
+  .tomo:not(.tomo-suelto) .tapa {
+    padding-inline: 12cqw 4cqw;
+  }
+  .tomo:not(.tomo-suelto) .tapa-foto {
+    margin-inline: -4cqw;
+  }
+}
 // Un dibujo de línea sobre blanco se imprime en el color, como en una tapa de verdad.
 .tapa-funde .tapa-foto img {
   mix-blend-mode: multiply;
@@ -3097,6 +3156,11 @@ html:not(.js) .page .galeria .capitulos {
     font-family: var(--ficha);
     font-size: var(--t-chica);
   }
+  // Ya están en la tapa; aquí solo se leen en la vista de lista.
+  strong,
+  small span {
+    display: none;
+  }
 }
 .tomo-cuerpo {
   position: relative;
@@ -3241,9 +3305,14 @@ html.con-visor {
 // ── Pantallas medianas y teléfono ────────────────────────────────────────────────────────────
 
 @media (max-width: 900px) {
-  .page .piezas.piezas-murales,
   .page .piezas.piezas-escribas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .page .piezas.piezas-murales > li[data-pieza] {
+    grid-column: span 6;
+  }
+  .page .piezas.piezas-murales > li[data-formato="cuadernos"] {
+    grid-column: span 4;
   }
   .escriba-cabeza,
   .contacto,
@@ -3289,10 +3358,18 @@ html.con-visor {
   :root {
     --barra: 3.55rem;
   }
-  .page .piezas.piezas-murales,
   .page .piezas.piezas-escribas,
   .page .fichero[data-vista="lista"] .piezas {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .page .piezas.piezas-murales {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > li[data-pieza] {
+      grid-column: 1 / -1;
+    }
+    & > li[data-formato="cuadernos"] {
+      grid-column: auto;
+    }
   }
   .page .filtros {
     .filtros-rotulo {
